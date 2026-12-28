@@ -8,12 +8,11 @@ import {
 } from "@/lib/filters";
 import { rupees } from "@/lib/format";
 import { AMENITIES, FURNISHINGS, GENDERS, SHARINGS, TYPES, keys } from "@/lib/options";
-import type { College } from "@/lib/types";
 
 type Update = (patch: Partial<Filters>) => void;
 
 /** Filters on the left (or in a sheet on phones), results on the right. The URL is the only source of truth. */
-export function FilterLayout({ filters: current, colleges, children }: { filters: Filters; colleges: College[]; children: React.ReactNode }) {
+export function FilterLayout({ filters: current, children }: { filters: Filters; children: React.ReactNode }) {
   const router = useRouter();
   const path = usePathname();
   const [pending, startTransition] = useTransition();
@@ -34,7 +33,7 @@ export function FilterLayout({ filters: current, colleges, children }: { filters
     <div className="lg:grid lg:grid-cols-[17rem_1fr] lg:gap-12">
       <aside aria-label="Filters" className="hidden lg:block">
         <div className="sticky top-16 -ml-1 max-h-[calc(100dvh-4rem)] overflow-y-auto py-6 pr-2 pl-1">
-          <Panel filters={filters} colleges={colleges} update={update} />
+          <Panel filters={filters} update={update} />
           {count > 0 && <button type="button" className="btn btn-quiet mt-8 w-full" onClick={clear}>Clear filters</button>}
         </div>
       </aside>
@@ -70,7 +69,7 @@ export function FilterLayout({ filters: current, colleges, children }: { filters
             </button>
           </div>
           <div className="flex-1 overflow-y-auto overscroll-contain p-4">
-            <Panel filters={filters} colleges={colleges} update={update} />
+            <Panel filters={filters} update={update} />
           </div>
           <div className="flex gap-3 border-t border-line bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
             <button type="button" className="btn btn-quiet" disabled={count === 0} onClick={clear}>Clear filters</button>
@@ -82,12 +81,10 @@ export function FilterLayout({ filters: current, colleges, children }: { filters
   );
 }
 
-function Panel({ filters: f, colleges, update }: { filters: Filters; colleges: College[]; update: Update }) {
+function Panel({ filters: f, update }: { filters: Filters; update: Update }) {
   return (
     <div className="grid gap-7">
       <Budget min={f.min} max={f.max} update={update} />
-      <One legend="Near college" value={f.college} onChange={(college) => update({ college })}
-        options={[[null, "Any"], ...colleges.map((c): [string, string] => [c.slug, c.short_name])]} />
       <Many legend="Type" options={TYPES} value={f.type} onChange={(type) => update({ type })} />
       <One legend="Who is it for" value={f.gender} onChange={(gender) => update({ gender })}
         options={[[null, "Any"], ["boys", GENDERS.boys], ["girls", GENDERS.girls]]} />

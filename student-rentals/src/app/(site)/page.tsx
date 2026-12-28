@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { InstallApp } from "@/components/install-app";
 import { ListingCard } from "@/components/listing-card";
-import { getColleges, getCollegeSummaries, getFeatured, getSettings } from "@/lib/data";
+import { getFeatured, getSettings } from "@/lib/data";
 import { rupees } from "@/lib/format";
 import { TYPES, keys } from "@/lib/options";
 import { photoAlt, photoSrc } from "@/lib/photos";
@@ -11,9 +11,7 @@ import { photoAlt, photoSrc } from "@/lib/photos";
 const BUDGETS = [5000, 8000, 12000, 20000, 30000];
 
 export default async function Home() {
-  const [settings, colleges, featured, summaries] = await Promise.all([
-    getSettings(), getColleges(), getFeatured(), getCollegeSummaries(),
-  ]);
+  const [settings, featured] = await Promise.all([getSettings(), getFeatured()]);
   const lead = featured.find((l) => l.photos.length > 0);
   const rest = featured.filter((l) => l !== lead);
 
@@ -28,15 +26,6 @@ export default async function Home() {
             PGs, rooms and flats around Kharar. See the rent, then ask on WhatsApp.
           </p>
           <form action="/listings" className="mt-7 grid grid-cols-2 gap-4">
-            <div className="col-span-2">
-              <label htmlFor="h-college" className="label">College</label>
-              <select id="h-college" name="college" className="field" defaultValue="">
-                <option value="">Any college</option>
-                {colleges.map((c) => (
-                  <option key={c.id} value={c.slug}>{c.short_name === c.name ? c.name : `${c.short_name}, ${c.name}`}</option>
-                ))}
-              </select>
-            </div>
             <div>
               <label htmlFor="h-type" className="label">Type</label>
               <select id="h-type" name="type" className="field" defaultValue="">
@@ -89,31 +78,6 @@ export default async function Home() {
             {rest.map((l) => (
               <li key={l.id} className="w-[82%] shrink-0 snap-start sm:w-[46%] lg:w-auto">
                 <ListingCard listing={l} settings={settings} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {summaries.length > 0 && (
-        <section aria-labelledby="colleges" className="wrap mt-20 lg:mt-28">
-          <h2 id="colleges" className="text-3xl font-bold tracking-tight">Browse by college</h2>
-          <ul className="mt-6 divide-y divide-line border-y border-line">
-            {summaries.map(({ college, count, from }) => (
-              <li key={college.id}>
-                <Link href={`/listings?college=${college.slug}`} className="group flex items-center justify-between gap-4 py-6 transition-colors hover:text-accent">
-                  <span className="min-w-0">
-                    <span className="block text-4xl font-bold tracking-tight sm:text-5xl">{college.short_name}</span>
-                    {college.name !== college.short_name && <span className="mt-1 block text-muted">{college.name}</span>}
-                  </span>
-                  <span className="flex shrink-0 items-center gap-4 text-right">
-                    <span>
-                      <span className="block font-semibold">{count === 1 ? "1 place" : `${count} places`}</span>
-                      {from !== null && <span className="block text-muted tabular-nums">from {rupees(from)}</span>}
-                    </span>
-                    <ArrowRightIcon size={22} aria-hidden className="transition-transform duration-300 group-hover:translate-x-1" />
-                  </span>
-                </Link>
               </li>
             ))}
           </ul>

@@ -21,7 +21,7 @@ export function normalise(row: unknown): Listing {
 export const getSettings = cache(async (): Promise<Settings> => {
   const res = await publicClient()
     .from("settings")
-    .select("site_name, whatsapp_number, message_template, general_message, nearby_km")
+    .select("site_name, whatsapp_number, message_template, general_message")
     .single();
   return check(res, "settings");
 });
@@ -36,22 +36,12 @@ export const getAreas = cache(async (): Promise<Area[]> =>
 
 /** Published and not rented out. */
 export async function searchListings(f: Filters, limit: number): Promise<{ listings: Listing[]; total: number }> {
-  let collegeId: string | undefined;
-  if (f.college) {
-    collegeId = (await getColleges()).find((c) => c.slug === f.college)?.id;
-    if (!collegeId) return { listings: [], total: 0 };
-  }
-
   let q = publicClient()
     .from("listings")
-    .select(collegeId ? `${LISTING_SELECT}, near:listing_colleges!inner(college_id)` : LISTING_SELECT, { count: "exact" })
+    .select(LISTING_SELECT, { count: "exact" })
     .eq("is_published", true)
     .eq("is_available", true);
 
-  if (collegeId) {
-    const { nearby_km } = await getSettings();
-    q = q.eq("near.college_id", collegeId).lte("near.distance_km", nearby_km);
-  }
   if (f.type.length) q = q.in("type", f.type);
   if (f.min > BUDGET_MIN) q = q.gte("rent", f.min);
   if (f.max < BUDGET_MAX) q = q.lte("rent", f.max);
@@ -101,23 +91,6 @@ export async function getSimilar(l: Listing): Promise<Listing[]> {
   const score = (o: Listing) =>
     (o.type === l.type ? 0 : 1) + (o.area_id === l.area_id ? 0 : 0.5) + Math.abs(o.rent - l.rent) / l.rent;
   return (check(res, "similar listings") as unknown[]).map(normalise).sort((a, b) => score(a) - score(b)).slice(0, 3);
-}
-
-/** Available places near each college, with the lowest rent. */
-export async function getCollegeSummaries() {
-  const [colleges, { nearby_km }] = await Promise.all([getColleges(), getSettings()]);
-  return Promise.all(
-    colleges.map(async (college) => {
-      const res = await publicClient()
-        .from("listings")
-        .select("rent, near:listing_colleges!inner(college_id)", { count: "exact" })
-        .eq("is_published", true).eq("is_available", true)
-        .eq("near.college_id", college.id).lte("near.distance_km", nearby_km)
-        .order("rent").limit(1);
-      const rows = check(res, "college summary");
-      return { college, count: res.count ?? 0, from: rows[0]?.rent ?? null };
-    }),
-  );
 }
 
 export async function getSitemapListings(): Promise<Pick<Listing, "slug" | "updated_at">[]> {

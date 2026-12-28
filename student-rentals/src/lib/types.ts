@@ -7,7 +7,6 @@ export type Settings = {
   whatsapp_number: string;
   message_template: string;
   general_message: string;
-  nearby_km: number;
 };
 
 export type ListingType = "pg" | "flat" | "house" | "room";

@@ -65,7 +65,6 @@ To check link previews, send yourself a listing link on WhatsApp. WhatsApp remem
 
 ## Good to know
 
-- **Near a college** means within 5 km. Change it in Settings.
 - **Rented** places leave the search, but their links still open and say "Rented out".
 - **Photos** are shrunk to 1600px in the browser before uploading.
 - **Icon:** replace `public/icons/*`, `src/app/icon.svg` and `src/app/apple-icon.png` to use your own logo.

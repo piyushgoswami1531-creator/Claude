@@ -17,7 +17,6 @@ export type Filters = {
   type: ListingType[];
   min: number;
   max: number;
-  college: string | null;
   gender: Exclude<Gender, "any"> | null;
   furnishing: Furnishing[];
   sharing: Sharing[];
@@ -26,7 +25,7 @@ export type Filters = {
 };
 
 export const NO_FILTERS: Filters = {
-  type: [], min: BUDGET_MIN, max: BUDGET_MAX, college: null, gender: null,
+  type: [], min: BUDGET_MIN, max: BUDGET_MAX, gender: null,
   furnishing: [], sharing: [], amenities: [], sort: "newest",
 };
 
@@ -48,14 +47,12 @@ function budget(v: string | undefined, fallback: number) {
 export function parseFilters(p: RawParams): Filters {
   const a = budget(one(p.min), BUDGET_MIN);
   const b = budget(one(p.max), BUDGET_MAX);
-  const college = one(p.college);
   const gender = one(p.gender);
   const sort = one(p.sort);
   return {
     type: many(TYPES, p.type),
     min: Math.min(a, b),
     max: Math.max(a, b),
-    college: college && /^[a-z0-9-]{1,60}$/.test(college) ? college : null,
     gender: isKey(GENDERS, gender) && gender !== "any" ? gender : null,
     furnishing: many(FURNISHINGS, p.furnishing),
     sharing: many(SHARINGS, p.sharing),
@@ -66,7 +63,6 @@ export function parseFilters(p: RawParams): Filters {
 
 export function toQuery(f: Filters): string {
   const q = new URLSearchParams();
-  if (f.college) q.set("college", f.college);
   if (f.type.length) q.set("type", f.type.join(","));
   if (f.min > BUDGET_MIN) q.set("min", String(f.min));
   if (f.max < BUDGET_MAX) q.set("max", String(f.max));
@@ -81,4 +77,4 @@ export function toQuery(f: Filters): string {
 
 export const countFilters = (f: Filters) =>
   f.type.length + f.furnishing.length + f.sharing.length + f.amenities.length +
-  (f.college ? 1 : 0) + (f.gender ? 1 : 0) + (f.min > BUDGET_MIN || f.max < BUDGET_MAX ? 1 : 0);
+  (f.gender ? 1 : 0) + (f.min > BUDGET_MIN || f.max < BUDGET_MAX ? 1 : 0);

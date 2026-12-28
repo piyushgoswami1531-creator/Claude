@@ -8,7 +8,7 @@ import { listingMessage } from "@/lib/whatsapp";
 import { Field, focusFirstError } from "./field";
 
 export function SettingsEditor({ settings }: { settings: Settings }) {
-  const [form, setForm] = useState<SettingsForm>({ ...settings, nearby_km: String(settings.nearby_km) });
+  const [form, setForm] = useState<SettingsForm>(settings);
   const [errors, setErrors] = useState<Errors>({});
   const [message, setMessage] = useState({ ok: true, text: "" });
   const [saving, start] = useTransition();
@@ -32,7 +32,7 @@ export function SettingsEditor({ settings }: { settings: Settings }) {
     start(async () => {
       const res = await saveSettings(form).catch(() => ({ ok: false as const, message: "Saving failed. Check your connection.", errors: undefined }));
       if (res.ok) {
-        setForm({ ...checked.data, nearby_km: String(checked.data.nearby_km) });
+        setForm(checked.data);
         setMessage({ ok: true, text: "Saved." });
       } else {
         setErrors(res.errors ?? {});
@@ -56,9 +56,6 @@ export function SettingsEditor({ settings }: { settings: Settings }) {
       </div>
       <Field id="general_message" label="General message" hint="Used by the floating button." errors={errors}>
         {(p) => <textarea {...p} {...bind("general_message")} rows={2} maxLength={500} />}
-      </Field>
-      <Field id="nearby_km" label="Nearby distance (km)" hint="Places within this distance show up when someone picks a college." errors={errors}>
-        {(p) => <input {...p} {...bind("nearby_km")} inputMode="decimal" autoComplete="off" className="field max-w-32" />}
       </Field>
       <div className="flex items-center gap-4">
         <button className="btn btn-primary" disabled={saving}>{saving ? "Saving" : "Save settings"}</button>

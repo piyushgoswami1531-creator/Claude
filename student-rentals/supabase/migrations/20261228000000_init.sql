@@ -38,8 +38,6 @@ create table public.settings (
   whatsapp_number text not null default '' check (whatsapp_number ~ '^([1-9][0-9]{9,14})?$'),
   message_template text not null check (char_length(message_template) between 1 and 1000),
   general_message text not null check (char_length(general_message) between 1 and 500),
-  -- A listing counts as "near" a college when it is within this distance.
-  nearby_km numeric(4, 1) not null default 5 check (nearby_km > 0 and nearby_km <= 50),
   updated_at timestamptz not null default now()
 );
 
@@ -93,7 +91,7 @@ create table public.listing_colleges (
 create index listings_browse_newest on public.listings (created_at desc) where is_published and is_available;
 create index listings_browse_rent on public.listings (rent) where is_published and is_available;
 create index listings_area on public.listings (area_id);
-create index listing_colleges_near on public.listing_colleges (college_id, distance_km);
+create index listing_colleges_college on public.listing_colleges (college_id);
 
 create function private.touch_updated_at()
 returns trigger

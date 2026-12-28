@@ -3,32 +3,24 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { FilterLayout } from "@/components/filters";
 import { CARD_GRID, CardSkeletons, ListingCard } from "@/components/listing-card";
-import { getColleges, getSettings, searchListings } from "@/lib/data";
+import { getSettings, searchListings } from "@/lib/data";
 import { NO_FILTERS, PAGE_SIZE, countFilters, parseFilters, toQuery, type Filters } from "@/lib/filters";
 
-export async function generateMetadata({ searchParams }: PageProps<"/listings">): Promise<Metadata> {
-  const f = parseFilters(await searchParams);
-  const college = f.college && (await getColleges()).find((c) => c.slug === f.college);
-  return {
-    title: college ? `Places to stay near ${college.name}, Kharar` : "PGs, rooms and flats in Kharar",
-    // Filter combinations are endless. Only the main page and the college pages should be indexed.
-    alternates: { canonical: college ? `/listings?college=${college.slug}` : "/listings" },
-  };
-}
+export const metadata: Metadata = {
+  title: "PGs, rooms and flats in Kharar",
+  // Filter combinations are endless. Only the main page should be indexed.
+  alternates: { canonical: "/listings" },
+};
 
 export default async function ListingsPage({ searchParams }: PageProps<"/listings">) {
   const params = await searchParams;
   const filters = parseFilters(params);
   const show = Math.min(480, Math.max(PAGE_SIZE, Number.parseInt(String(params.show), 10) || PAGE_SIZE));
-  const colleges = await getColleges();
-  const college = colleges.find((c) => c.slug === filters.college);
 
   return (
     <div className="wrap pt-8 lg:pt-12">
-      <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-        {college ? `Places near ${college.short_name}` : "Places in Kharar"}
-      </h1>
-      <FilterLayout filters={filters} colleges={colleges}>
+      <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Places in Kharar</h1>
+      <FilterLayout filters={filters}>
         <Suspense fallback={<CardSkeletons />}>
           <Results filters={filters} show={show} />
         </Suspense>

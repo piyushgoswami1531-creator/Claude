@@ -87,17 +87,16 @@ export function checkListing(id: string, form: ListingForm) {
 }
 
 export type SettingsForm = {
-  site_name: string; whatsapp_number: string; message_template: string; general_message: string; nearby_km: string;
+  site_name: string; whatsapp_number: string; message_template: string; general_message: string;
 };
 
-export function checkSettings(form: SettingsForm): Checked<Omit<SettingsForm, "nearby_km"> & { nearby_km: number }> {
+export function checkSettings(form: SettingsForm): Checked<SettingsForm> {
   const errors: Errors = {};
   const site_name = text(form?.site_name);
   let whatsapp_number = text(form?.whatsapp_number).replace(/[\s()+-]/g, "");
   if (/^[6-9]\d{9}$/.test(whatsapp_number)) whatsapp_number = `91${whatsapp_number}`; // A plain Indian mobile number.
   const message_template = text(form?.message_template);
   const general_message = text(form?.general_message);
-  const nearby_km = Number(text(form?.nearby_km));
 
   if (!site_name || site_name.length > 60) errors.site_name = "Enter a name of up to 60 characters.";
   if (whatsapp_number && !/^[1-9]\d{9,14}$/.test(whatsapp_number))
@@ -105,8 +104,7 @@ export function checkSettings(form: SettingsForm): Checked<Omit<SettingsForm, "n
   if (!message_template || message_template.length > 1000) errors.message_template = "Write a message of up to 1,000 characters.";
   else if (!message_template.includes("{url}")) errors.message_template = "Keep {url} in the message so you know which place it is about.";
   if (!general_message || general_message.length > 500) errors.general_message = "Write a message of up to 500 characters.";
-  if (!(nearby_km > 0 && nearby_km <= 50)) errors.nearby_km = "Enter a distance from 0.1 to 50 km.";
 
   if (Object.keys(errors).length) return { ok: false, errors };
-  return { ok: true, data: { site_name, whatsapp_number, message_template, general_message, nearby_km: Math.max(0.1, Math.round(nearby_km * 10) / 10) } };
+  return { ok: true, data: { site_name, whatsapp_number, message_template, general_message } };
 }
