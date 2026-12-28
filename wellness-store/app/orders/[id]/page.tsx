@@ -7,7 +7,7 @@ import TestModeNotice from "@/components/checkout/TestModeNotice";
 import OrderActions, { RefreshWhileWaiting } from "@/components/orders/OrderActions";
 import { requireCustomer } from "@/lib/customer";
 import { formatPaise } from "@/lib/format";
-import { ORDER_FIELDS, STATUS_LABEL, canPay, formatDate, type Order, type OrderItem } from "@/lib/orders";
+import { ORDER_FIELDS, STATUS_LABEL, canPay, formatDate, type Order, type OrderItem, type Refund } from "@/lib/orders";
 
 export const metadata: Metadata = { title: "Order" };
 export const dynamic = "force-dynamic";
@@ -19,13 +19,13 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const { supabase, id: userId } = await requireCustomer(`/orders/${params.id}`);
   const { data, error } = await supabase
     .from("orders")
-    .select(`${ORDER_FIELDS}, order_items (id, name, size, colour, unit_price_paise, quantity)`)
+    .select(`${ORDER_FIELDS}, order_items (id, name, size, colour, unit_price_paise, quantity), refunds (id, amount_paise, status, created_at)`)
     .eq("id", params.id)
     .eq("user_id", userId)
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) notFound();
-  const order = data as unknown as Order & { order_items: OrderItem[] };
+  const order = data as unknown as Order & { order_items: OrderItem[]; refunds: Refund[] };
 
   const payable = canPay(order);
   const status = order.status === "pending_payment" && !payable ? "expired" : order.status;
@@ -50,6 +50,20 @@ export default async function OrderPage({ params, searchParams }: Props) {
         </>
       )}
       {status === "expired" && <p className="mt-6 text-base">The payment wasn&apos;t completed in time, so the items went back on sale. If money left your account, contact support with the order number.</p>}
+
+      {order.courier && (status === "shipped" || status === "delivered") && (
+        <p className="mt-6 text-base">
+          Sent with {order.courier}
+          {order.tracking_number && <>, tracking number <span className="break-all font-medium text-ink-deep">{order.tracking_number}</span></>}.{" "}
+          {order.tracking_url && <a href={order.tracking_url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">Track parcel</a>}
+        </p>
+      )}
+      {status === "cancelled" && order.cancel_reason && <p className="mt-6 text-base">Reason: {order.cancel_reason}</p>}
+      {order.refunds.filter((r) => r.status !== "failed").map((r) => (
+        <p key={r.id} className="mt-4 text-base">
+          {r.status === "succeeded" ? `We refunded ${formatPaise(r.amount_paise)}. Your bank can take a few days to show it.` : `A refund of ${formatPaise(r.amount_paise)} is being processed.`}
+        </p>
+      ))}
 
       <h2 className="mt-12 text-2xl">Items</h2>
       <ul className="mt-4 divide-y divide-surface-strong border-y border-surface-strong">

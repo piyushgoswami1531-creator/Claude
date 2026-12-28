@@ -100,7 +100,7 @@ export async function placeOrder(checkoutKey: string, shownTotalPaise: number, f
 export async function payOrder(orderId: string): Promise<CheckoutResult> {
   const customer = await requireCustomer("/orders");
   const { data } = UUID.test(orderId)
-    ? await customer.supabase.from("orders").select("id, number, email, status, total_paise, address, expires_at").eq("id", orderId).maybeSingle()
+    ? await customer.supabase.from("orders").select("id, number, email, status, total_paise, address, expires_at").eq("id", orderId).eq("user_id", customer.id).maybeSingle()
     : { data: null };
   if (!data || !canPay(data as Order)) return { message: "This order can't be paid any more. Please order again." };
   return goToPayment(data as Order);

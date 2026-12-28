@@ -18,11 +18,17 @@ export type Order = {
   address: OrderAddress;
   created_at: string;
   expires_at: string;
+  courier: string;
+  tracking_number: string;
+  tracking_url: string;
+  cancel_reason: string;
 };
+
+export type Refund = { id: string; amount_paise: number; status: "pending" | "succeeded" | "failed"; created_at: string };
 
 export type OrderItem = { id: number; name: string; size: string; colour: string; unit_price_paise: number; quantity: number };
 
-export const ORDER_FIELDS = "id, number, email, status, is_test, subtotal_paise, shipping_paise, total_paise, address, created_at, expires_at";
+export const ORDER_FIELDS = "id, number, email, status, is_test, subtotal_paise, shipping_paise, total_paise, address, created_at, expires_at, courier, tracking_number, tracking_url, cancel_reason";
 
 export const STATUS_LABEL: Record<OrderStatus, string> = {
   pending_payment: "Waiting for payment",

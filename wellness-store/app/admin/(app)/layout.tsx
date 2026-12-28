@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { logout } from "@/app/admin/_actions/auth";
+import AdminTabs from "@/components/admin/AdminTabs";
 import { requireAdmin } from "@/lib/admin";
+import { getOrderCounts } from "@/lib/adminOrders";
 import { siteConfig } from "@/lib/siteConfig";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
@@ -9,7 +11,8 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminAppLayout({ children }: { children: React.ReactNode }) {
   if (!isSupabaseConfigured) redirect("/admin/login");
-  await requireAdmin();
+  const { supabase } = await requireAdmin();
+  const counts = await getOrderCounts(supabase);
 
   return (
     <div className="min-h-[100dvh]" style={{ paddingTop: "env(safe-area-inset-top)" }}>
@@ -29,6 +32,7 @@ export default async function AdminAppLayout({ children }: { children: React.Rea
             </form>
           </div>
         </div>
+        <AdminTabs waiting={counts.pack + counts.send + counts.refund} />
       </header>
       <main className="mx-auto max-w-5xl px-4 pb-24 pt-6">{children}</main>
     </div>

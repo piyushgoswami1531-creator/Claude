@@ -36,7 +36,7 @@ before(async () => {
 });
 
 beforeEach(async () => {
-  await db.exec(`truncate payment_events, payments, orders, order_items cascade; delete from product_variants;
+  await db.exec(`truncate refunds, order_events, payment_events, payments, orders, order_items cascade; delete from product_variants;
     update products set in_stock = true;
     insert into product_variants (product_id, size, stock) select id, '50 ml', 5 from products where slug = 'lube';
     insert into product_variants (product_id, price, stock) select id, 2500, 1 from products where slug = 'wand';`);
@@ -201,4 +201,107 @@ test("saving a product keeps sales made while the form was open", async () => {
   assert.equal(await stock(lube), 13);
   assert.equal((await one("select count(*)::int n from product_variants where product_id = $1", [pid])).n, 1);
   await assert.rejects(as("authenticated", ALICE, `select save_product_variants('${pid}', '[]')`), /not allowed/);
+});
+
+// ─── The owner's side ───────────────────────────────────────────
+const move = async (id: string, from: string, to: string, courier = "") =>
+  (await one("select move_order($1, $2, $3, 'owner', $4, 'T1', '') r", [id, from, to, courier])).r;
+const cancelPaid = async (id: string, from: string, restock: boolean) =>
+  (await one("select cancel_paid_order($1, $2, 'Reason', $3, 'owner') r", [id, from, restock])).r;
+const startRefund = (payment: string, amount: number, id: string = randomUUID()) => one("select * from start_refund($1, $2, $3, 'owner')", [id, payment, amount]);
+const finishRefund = async (id: string, result: string) => (await one("select finish_refund($1, $2, 'r') r", [id, result])).r;
+const owed = async (payment: string) => (await one("select needs_refund from payments where id = $1", [payment])).needs_refund;
+
+async function paidOrder() {
+  const o = await place(ALICE, [[lube, 2]], 2 * 39950 + 7900), ref = await attempt(o.id, o.total_paise);
+  assert.equal(await event(ref, true, o.total_paise), "paid");
+  const payment: string = (await one("select id from payments where provider_order_id = $1", [ref])).id;
+  return { id: o.id as string, total: o.total_paise as number, payment };
+}
+
+test("an order moves one step at a time, and only from what the owner saw", async () => {
+  const { id } = await paidOrder();
+  assert.equal(await move(id, "paid", "packed"), true);
+  assert.equal(await move(id, "paid", "packed"), false); // second tap, or a second person
+  await assert.rejects(move(id, "packed", "delivered"), /bad_move/);
+  await assert.rejects(move(id, "packed", "shipped"), /courier_required/);
+  assert.equal(await move(id, "packed", "shipped", "Post"), true);
+  assert.equal(await move(id, "shipped", "delivered"), true);
+  assert.equal(await move(id, "delivered", "shipped"), true); // undo keeps the tracking details
+  const o = await one("select * from orders where id = $1", [id]);
+  assert.deepEqual([o.courier, o.tracking_number, o.delivered_at], ["Post", "T1", null]);
+  assert.ok(o.packed_at && o.shipped_at);
+  await move(id, "shipped", "packed");
+  assert.equal((await one("select courier from orders where id = $1", [id])).courier, "");
+  assert.equal((await one("select count(*)::int n from order_events where order_id = $1", [id])).n, 5);
+});
+
+test("an unpaid order can't be packed or cancelled as paid", async () => {
+  const o = await place(ALICE, [[lube, 1]], LUBE_1);
+  assert.equal(await move(o.id, "paid", "packed"), false);
+  assert.equal(await cancelPaid(o.id, "paid", true), false);
+  await assert.rejects(cancelPaid(o.id, "pending_payment", true), /bad_move/);
+  await assert.rejects(startRefund((await one("select id from payments union all select gen_random_uuid() limit 1")).id, 100), /not_refundable/);
+});
+
+test("cancelling returns stock once and owes the money until it is refunded", async () => {
+  const { id, total, payment } = await paidOrder();
+  assert.equal(await stock(lube), 3);
+  assert.deepEqual([await cancelPaid(id, "paid", true), await cancelPaid(id, "paid", true)], [true, false]);
+  assert.deepEqual([await stock(lube), await owed(payment)], [5, true]);
+  const failed = await startRefund(payment, total);
+  await finishRefund(failed.id, "failed");
+  assert.equal(await owed(payment), true); // still on the list
+  const r = await startRefund(payment, total);
+  assert.equal(await owed(payment), true); // not confirmed yet
+  assert.deepEqual([await finishRefund(r.id, "succeeded"), await finishRefund(r.id, "failed")], [true, false]);
+  assert.equal(await owed(payment), false);
+});
+
+test("items can be kept out of stock when a parcel comes back", async () => {
+  const { id } = await paidOrder();
+  await move(id, "paid", "packed");
+  await move(id, "packed", "shipped", "Post");
+  assert.equal(await cancelPaid(id, "shipped", false), true);
+  assert.equal(await stock(lube), 3);
+});
+
+test("refunds never add up to more than was paid", async () => {
+  const { total, payment } = await paidOrder(), key = randomUUID();
+  const a = await startRefund(payment, 10000, key), again = await startRefund(payment, 10000, key);
+  assert.equal(a.id, again.id);
+  await assert.rejects(startRefund(payment, total - 10000 + 1), /too_much/); // counts while pending
+  for (const bad of [0, -5]) await assert.rejects(startRefund(payment, bad), /too_much/);
+  await finishRefund(a.id, "succeeded");
+  assert.equal((await startRefund(payment, total - 10000)).status, "pending");
+  assert.equal((await one("select count(*)::int n from refunds")).n, 2);
+});
+
+test("a wrong-amount payment is ticked off by hand, a real one can't be", async () => {
+  const { id, payment } = await paidOrder();
+  const settle = async (p: string) => (await one("select settle_wrong_payment($1, 'owner') r", [p])).r;
+  await cancelPaid(id, "paid", true);
+  assert.equal(await settle(payment), false);
+  const o = await place(BOB, [[lube, 1]], LUBE_1), ref = await attempt(o.id, LUBE_1);
+  await event(ref, true, 100);
+  const wrong = (await one("select id from payments where provider_order_id = $1", [ref])).id;
+  assert.deepEqual([await owed(wrong), await settle(wrong), await owed(wrong)], [true, true, false]);
+});
+
+test("only the owner sees all orders, and still can't change them directly", async () => {
+  const { id, payment } = await paidOrder();
+  await startRefund(payment, 100);
+  for (const t of ["orders", "order_items", "payments", "refunds", "order_events"]) {
+    assert.ok((await as("authenticated", OWNER, `select * from ${t}`)).length > 0, t);
+    assert.equal((await as("authenticated", BOB, `select * from ${t}`)).length, 0, t);
+    assert.equal((await as("anon", null, `select * from ${t}`)).length, 0, t);
+  }
+  assert.equal((await as("authenticated", ALICE, "select * from refunds")).length, 1);
+  assert.equal((await as("authenticated", ALICE, "select * from order_events")).length, 0);
+  await as("authenticated", OWNER, "update orders set status = 'delivered'");
+  assert.equal(await status(id), "paid");
+  for (const call of [`move_order('${id}', 'paid', 'packed', 'x')`, `cancel_paid_order('${id}', 'paid', '', true, 'x')`,
+    `start_refund(gen_random_uuid(), '${payment}', 1, 'x')`, `finish_refund('${id}', 'succeeded', 'x')`, `settle_wrong_payment('${payment}', 'x')`]) {
+    for (const role of ["anon", "authenticated"]) await assert.rejects(as(role, OWNER, `select ${call}`), /permission denied/, call);
+  }
 });

@@ -10,11 +10,11 @@ An installable (PWA) online store for adult personal care products, sold in Indi
 |---|---|---|
 | 1 | Catalogue, 18+ gate, neutral branding, installable app, product admin | **Done** |
 | 2 | Customer login, cart, addresses, checkout, stock, test payments | **Done** |
-| 3 | Admin orders: packing, shipping, cancellations, refunds | Not started |
+| 3 | Admin orders: packing, shipping, cancellations, refunds | **Done** |
 | 4 | Real payment gateway | Waiting for a gateway to approve the business in writing |
 | 5 | Final policies, account deletion, security tests, emails | Not started |
 
-**Real sales aren't possible yet.** Checkout works only with a pretend payment gateway, and there is no admin screen for orders until phase 3 (see them in Supabase, table `orders`). Products, prices, delivery charges, promises and policies are demo values.
+**Real sales aren't possible yet.** Checkout and refunds work only with a pretend payment gateway. Products, prices, delivery charges, promises and policies are demo values.
 
 ## Run it
 
@@ -52,11 +52,20 @@ Open http://localhost:3000. Without Supabase keys the shop uses 14 demo products
 2. **Checkout:** `place_order()` in the database locks the stock, checks it, adds up the prices itself and creates the order. If the total differs from what the customer saw, it stops and shows the new one. A double tap makes one order.
 3. **Stock is held for 30 minutes.** Unpaid orders then expire and the stock goes back, the next time the catalogue is refreshed or someone checks out.
 4. **Payment:** only a signed message to `/api/payments/webhook` can mark an order paid, never the customer's browser. Repeated messages do nothing, and a wrong amount is refused.
-5. **Late or double payments** are flagged in `payments.needs_refund`. Until phase 3, check that column by hand.
+5. **Late or double payments** are flagged in `payments.needs_refund`. They show up in the admin under **Orders → Refunds**.
 
 Customers can read only their own orders and can't change them. All order changes go through database functions that only the server may call.
 
-**To connect a real gateway (phase 4):** add a file beside `lib/payments/testProvider.ts` that implements `PaymentProvider`, and list it in `lib/payments/index.ts`.
+### The owner's side (`/admin/orders`)
+
+- **To pack → To send → On the way → Delivered.** Each step can be undone. If someone else changed the order first, the tap is refused and the page reloads.
+- **Cancel and refund** works until delivery, including when a parcel comes back. The money is marked as owed in the same step, so if the gateway is down the order waits under **Refunds**.
+- **Give a refund** sends back part or all of a payment without changing the order.
+- Refunds can never add up to more than was paid, and a double tap is one refund.
+- **History** on each order shows who did what (`order_events`, visible only to the owner).
+- Customers see the courier, tracking, cancellation reason and refunds under My orders. **They aren't emailed yet** (phase 5), and neither is the owner when an order comes in.
+
+**To connect a real gateway (phase 4):** add a file beside `lib/payments/testProvider.ts` that implements `PaymentProvider`, and list it in `lib/payments/index.ts`. Most gateways confirm refunds later with their own message, so also pass those to `finish_refund()`. Until then, "Check refund" asks the gateway again.
 
 ## Privacy choices
 
@@ -80,6 +89,7 @@ In **SQL Editor**, run these files in order (copy-paste each and press Run):
 
 3. `supabase/migrations/0003_variants.sql` — price and stock for each size and colour, legal details
 4. `supabase/migrations/0004_orders.sql` — addresses, orders, payments
+5. `supabase/migrations/0005_order_management.sql` — packing, sending, cancelling, refunds
 
 All are safe to run again. If you already had products, 0003 starts every option at **0 in stock**, so enter the real numbers in the admin.
 
@@ -142,6 +152,7 @@ When the real products are in, remove the dummy ones from the admin, or in SQL: 
 - [ ] `PAYMENTS_PROVIDER` is a real gateway, not `test`, and test orders are deleted
 - [ ] A real email provider for login codes, with a neutral sender name, and login rate limits reviewed in Supabase
 - [ ] Terms, privacy, refund and shipping pages reviewed by a lawyer
+- [ ] Invoices: ask an accountant what GST invoice each order needs (the app doesn't make them)
 - [ ] Demo products removed
 
 ## Where things are
@@ -152,7 +163,8 @@ When the real products are in, remove the dummy ones from the admin, or in SQL: 
 | Colours | `theme/palette.ts` (and the two `offline.html` files in `public/`) |
 | Age gate | `lib/age.ts`, `middleware.ts`, `app/age/` |
 | Cart, checkout, orders | `lib/cart.ts`, `app/checkout/`, `app/orders/` |
-| Payments | `lib/payments/` |
+| Owner's order screens | `app/admin/(app)/orders/`, `app/admin/_actions/orders.ts`, `lib/adminOrders.ts` |
+| Payments and refunds | `lib/payments/` |
 | Demo products | `lib/data/seedData.ts` |
 | Database and access rules | `supabase/migrations/` |
 | AI listing prompt | `app/admin/_actions/ai.ts` |

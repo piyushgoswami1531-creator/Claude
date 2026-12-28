@@ -18,6 +18,9 @@ export function createTestProvider(secret: string): PaymentProvider {
       const providerOrderId = `test_${randomUUID()}`;
       return { providerOrderId, redirectUrl: `/pay/test/${providerOrderId}` };
     },
+    async refund({ refundId }) {
+      return { status: "succeeded", providerRefundId: `testrefund_${refundId}` };
+    },
     readEvent(rawBody, headers) {
       const given = Buffer.from(headers.get(TEST_SIGNATURE_HEADER) ?? "");
       const expected = Buffer.from(sign(rawBody, secret));

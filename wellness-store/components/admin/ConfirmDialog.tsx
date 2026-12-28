@@ -37,10 +37,10 @@ export default function ConfirmDialog({
         <h2 className="text-2xl">{title}</h2>
         <p className="mt-2 text-base leading-relaxed text-ink/80">{text}</p>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
-          <button type="button" onClick={onCancel} disabled={busy} className="h-14 flex-1 rounded-full border border-surface-strong text-base font-medium text-ink-deep">
+          <button type="button" onClick={onCancel} disabled={busy} className="h-14 shrink-0 rounded-full sm:flex-1 border border-surface-strong text-base font-medium text-ink-deep">
             Cancel
           </button>
-          <button type="button" onClick={onConfirm} disabled={busy} className="h-14 flex-1 rounded-full bg-primary text-base font-semibold text-canvas disabled:opacity-50">
+          <button type="button" onClick={onConfirm} disabled={busy} className="h-14 shrink-0 rounded-full sm:flex-1 bg-primary text-base font-semibold text-canvas disabled:opacity-50">
             {busy ? "Please wait…" : confirmLabel}
           </button>
         </div>
