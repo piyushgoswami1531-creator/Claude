@@ -1,4 +1,4 @@
--- Student rentals: schema, row level security and storage rules.
+-- Dera: schema, row level security and storage rules.
 -- Safe to run once on a fresh Supabase project (SQL editor or `supabase db push`).
 
 create extension if not exists pgcrypto with schema extensions;
@@ -246,7 +246,7 @@ create policy "Admin deletes photos" on storage.objects
 -- Starting content. All of it can be edited in /admin/settings.
 -- ---------------------------------------------------------------------------
 insert into public.settings (site_name, message_template, general_message) values (
-  'Student Rentals',
+  'Dera',
   'Hi! I''m interested in this place: {title}, {area}, ₹{rent}/month. Is it still available? I''d like to know more and schedule a visit. {url}',
   'Hi! I''m looking for a place to stay near my college in Kharar. Can you help me find one?'
 );

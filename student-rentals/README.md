@@ -1,6 +1,6 @@
-# Student rentals, Kharar
+# Dera
 
-Rental listings for students near CU, SGC and RBU. It is a website that installs like a phone app. Visitors browse without an account and ask about a place on WhatsApp. One admin manages everything at `/admin`.
+Dera is a rental listings app for students in Kharar, near CU, SGC and RBU. It is a website that installs like a phone app. Visitors browse without an account and ask about a place on WhatsApp. One admin manages everything at `/admin`.
 
 Built with Next.js 16, TypeScript, Tailwind 4 and Supabase.
 
