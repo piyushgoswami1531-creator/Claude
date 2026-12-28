@@ -1,6 +1,8 @@
 import { siteConfig } from "@/lib/siteConfig";
 import { palette } from "@/theme/palette";
 
+export const dynamic = "force-static";
+
 /** Lets the owner add the shop manager to his phone's home screen as an app. */
 export function GET() {
   const manifest = {

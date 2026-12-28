@@ -2,7 +2,7 @@
 
 A mobile-first website for a local clothing shop. Customers browse the catalogue and order on **WhatsApp** — there is no cart and no online payment. The owner manages products from his phone with a simple, installable admin app.
 
-**Stack:** Next.js 14 (App Router, TypeScript) · Tailwind CSS · Supabase (Postgres, Auth, Storage) · Claude API (photo auto-fill) · Vercel
+**Stack:** Next.js 16 (App Router, TypeScript) · Tailwind CSS · Supabase (Postgres, Auth, Storage) · Claude API (photo auto-fill) · Vercel
 
 ---
 
@@ -256,7 +256,7 @@ clothing-store/
 ├── supabase/migrations/          SQL to run in Supabase
 ├── scripts/                      seed.ts, generate-placeholders.ts
 ├── public/admin/                 Service worker + offline page
-└── middleware.ts                 Keeps the admin session fresh, guards /admin
+└── proxy.ts                      Keeps the admin session fresh, guards /admin
 ```
 
 ---

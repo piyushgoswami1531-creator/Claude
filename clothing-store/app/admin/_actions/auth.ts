@@ -19,7 +19,7 @@ export async function sendLoginCode(rawEmail: string): Promise<AuthResult> {
     return { ok: false, message: "This email can't manage the shop. Please use the owner's email." };
   }
 
-  const { error } = await createSessionClient().auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  const { error } = await (await createSessionClient()).auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
   if (error) {
     const wait = /rate|seconds|security purposes/i.test(error.message);
     return { ok: false, message: wait ? "Please wait a minute before asking for another code." : "Couldn't send the code. Please try again." };
@@ -32,12 +32,12 @@ export async function verifyLoginCode(rawEmail: string, rawCode: string): Promis
   const token = rawCode.replace(/\D/g, "");
   if (token.length < 6) return { ok: false, message: "The code has 6 digits — please check your email." };
 
-  const { error } = await createSessionClient().auth.verifyOtp({ email, token, type: "email" });
+  const { error } = await (await createSessionClient()).auth.verifyOtp({ email, token, type: "email" });
   if (error) return { ok: false, message: "That code didn't work. It may have expired — ask for a new one." };
   redirect("/admin");
 }
 
 export async function logout() {
-  await createSessionClient().auth.signOut();
+  await (await createSessionClient()).auth.signOut();
   redirect("/admin/login");
 }

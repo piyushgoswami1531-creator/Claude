@@ -2,7 +2,7 @@ import "server-only";
 import type { AdminCategory, AdminProduct } from "@/lib/adminTypes";
 import type { createSessionClient } from "@/lib/supabase/server";
 
-type Client = ReturnType<typeof createSessionClient>;
+type Client = Awaited<ReturnType<typeof createSessionClient>>;
 
 const PRODUCT_FIELDS =
   "id, name, slug, description, category_id, price, sale_price, sizes, colours, in_stock, is_featured, created_at, product_images (storage_path, url, width, height, sort_order)";

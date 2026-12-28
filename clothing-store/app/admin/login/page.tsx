@@ -8,9 +8,10 @@ import { createSessionClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Log in" };
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage({ searchParams }: { searchParams: { error?: string } }) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
   if (isSupabaseConfigured) {
-    const { data: { user } } = await createSessionClient().auth.getUser();
+    const { data: { user } } = await (await createSessionClient()).auth.getUser();
     if (user) redirect("/admin");
   }
 
@@ -20,7 +21,7 @@ export default async function LoginPage({ searchParams }: { searchParams: { erro
       <h1 className="mb-2 text-center text-4xl">Shop manager</h1>
       <p className="mb-8 max-w-sm text-center text-base text-ink/70">Log in with your email. No password needed — we&apos;ll send you a code.</p>
       {isSupabaseConfigured ? (
-        <LoginForm initialError={searchParams.error === "not-allowed" ? "This account can't manage the shop." : undefined} />
+        <LoginForm initialError={error === "not-allowed" ? "This account can't manage the shop." : undefined} />
       ) : (
         <p className="max-w-sm rounded-2xl border border-surface-strong bg-surface p-5 text-base text-ink/80">
           The shop database isn&apos;t connected yet. Add your Supabase keys to <code>.env.local</code> (see README), then reload.

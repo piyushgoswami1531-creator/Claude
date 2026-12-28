@@ -8,10 +8,10 @@ export const metadata: Metadata = {
   description: "Browse every shirt, tee, jean, jacket, kurta and accessory in store. Order on WhatsApp.",
 };
 
-type Props = { searchParams: Record<string, string | string[] | undefined> };
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function ShopPage({ searchParams }: Props) {
-  const filters = parseFilters(searchParams);
+  const filters = parseFilters(await searchParams);
   const { products, categories } = await getProducts();
   const top = categories.filter((c) => c.parent_id === null).sort((a, b) => a.sort_order - b.sort_order);
 

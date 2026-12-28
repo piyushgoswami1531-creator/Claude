@@ -14,8 +14,8 @@ export function generateStaticParams() {
   return Object.keys(SIZES).map((name) => ({ name }));
 }
 
-export function GET(_req: Request, { params }: { params: { name: string } }) {
-  const spec = SIZES[params.name];
+export async function GET(_req: Request, { params }: { params: Promise<{ name: string }> }) {
+  const spec = SIZES[(await params).name];
   if (!spec) return new Response("Not found", { status: 404 });
   const { size, padding } = spec;
   const letter = siteConfig.name.replace(/[^A-Za-z0-9]/g, "").charAt(0).toUpperCase() || "S";

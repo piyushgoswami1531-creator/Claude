@@ -7,8 +7,8 @@ import { getCategories, getCategoryBySlug, getProductsInCategory } from "@/lib/q
 import { siteConfig } from "@/lib/siteConfig";
 
 type Props = {
-  params: { category: string };
-  searchParams: Record<string, string | string[] | undefined>;
+  params: Promise<{ category: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 export async function generateStaticParams() {
@@ -16,7 +16,7 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const found = await getCategoryBySlug(params.category);
+  const found = await getCategoryBySlug((await params).category);
   if (!found) return {};
   const { category } = found;
   return {
@@ -26,13 +26,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function CategoryPage({ params, searchParams }: Props) {
-  const found = await getCategoryBySlug(params.category);
+  const found = await getCategoryBySlug((await params).category);
   if (!found) notFound();
   const { category, parent, children, siblings } = found;
   const { products, categories } = await getProductsInCategory(category.slug);
 
   // The category filter is the page itself, so ignore ?category= here.
-  const filters = { ...parseFilters(searchParams), category: undefined };
+  const filters = { ...parseFilters(await searchParams), category: undefined };
 
   const crumbs: Crumb[] = [{ label: "Home", href: "/" }, { label: "Shop", href: "/shop" }];
   if (parent) crumbs.push({ label: parent.name, href: `/shop/${parent.slug}` });

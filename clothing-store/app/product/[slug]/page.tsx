@@ -12,7 +12,7 @@ import { siteConfig } from "@/lib/siteConfig";
 import { jsonLdString } from "@/lib/structuredData";
 import { productUrl } from "@/lib/whatsapp";
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 
 export const revalidate = 60;
 
@@ -21,7 +21,7 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const found = await getProductBySlug(params.slug);
+  const found = await getProductBySlug((await params).slug);
   if (!found) return {};
   const { product } = found;
   const cover = product.images[0];
@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProductPage({ params }: Props) {
-  const found = await getProductBySlug(params.slug);
+  const found = await getProductBySlug((await params).slug);
   if (!found) notFound();
   const { product, category, parent } = found;
   const related = await getRelated(product);

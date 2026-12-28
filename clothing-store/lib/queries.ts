@@ -4,7 +4,7 @@
  *
  * A local shop's catalogue is small (hundreds of items), so the whole
  * catalogue is fetched once, cached, and filtered in memory. The admin
- * refreshes it with revalidateTag(CATALOG_TAG) after any change.
+ * refreshes it with updateTag(CATALOG_TAG) after any change.
  */
 import { unstable_cache } from "next/cache";
 import { descendantIds, inCategory, sortProducts } from "@/lib/catalog";

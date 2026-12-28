@@ -6,7 +6,7 @@ import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from "@/lib/supaba
  * Keeps the admin's session fresh and sends logged-out visitors to the login page.
  * Whether the user is actually the shop owner is checked in app/admin (requireAdmin).
  */
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const isLogin = request.nextUrl.pathname === "/admin/login";
   if (!isSupabaseConfigured) return NextResponse.next();
 
