@@ -16,7 +16,7 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
       <a href="#main" className="btn btn-primary fixed top-2 left-2 z-40 -translate-y-20 focus:translate-y-0">
         Skip to content
       </a>
-      <header className="sticky top-0 z-20 border-b border-line bg-paper pt-[env(safe-area-inset-top)]">
+      <header className="sticky top-0 z-30 border-b border-line bg-paper pt-[env(safe-area-inset-top)]">
         <div className="wrap flex h-14 items-center justify-between gap-6 md:h-16">
           <Link href="/" className="flex min-w-0 items-center gap-2.5 text-lg font-bold tracking-tight">
             <Image src="/icons/icon.svg" alt="" width={28} height={28} unoptimized className="shrink-0" />

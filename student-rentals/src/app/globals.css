@@ -3,7 +3,7 @@
 /*
  * One light theme, one accent. Shape rule: buttons and chips are pills,
  * cards and photos use --radius-card, form fields use --radius-field.
- * Layers: 10 card controls, 20 sticky bars, 30 floating button.
+ * Layers: 10 card controls, 20 sticky bars, 30 header and floating button.
  */
 @theme {
   --color-paper: #f9f9f5;
