@@ -1,9 +1,17 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { sendLoginCode, verifyLoginCode } from "@/app/admin/_actions/auth";
+import type { AuthResult } from "@/lib/loginCode";
 
-export default function LoginForm({ initialError }: { initialError?: string }) {
+type Props = {
+  send: (email: string) => Promise<AuthResult>;
+  /** Redirects when the code is right. */
+  verify: (email: string, code: string) => Promise<AuthResult>;
+  initialError?: string;
+};
+
+/** Email, then a 6-digit code. Used by customers and by the shop owner. */
+export default function CodeLoginForm({ send, verify, initialError }: Props) {
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -14,7 +22,7 @@ export default function LoginForm({ initialError }: { initialError?: string }) {
     e.preventDefault();
     setError("");
     start(async () => {
-      const res = await sendLoginCode(email);
+      const res = await send(email);
       if (res.ok) setStep("code");
       else setError(res.message);
     });
@@ -24,8 +32,7 @@ export default function LoginForm({ initialError }: { initialError?: string }) {
     e.preventDefault();
     setError("");
     start(async () => {
-      // Redirects to /admin on success.
-      const res = await verifyLoginCode(email, code);
+      const res = await verify(email, code);
       if (res && !res.ok) setError(res.message);
     });
   };
@@ -47,7 +54,7 @@ export default function LoginForm({ initialError }: { initialError?: string }) {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="owner@email.com"
+              placeholder="you@email.com"
               className={input}
             />
           </label>
@@ -70,7 +77,7 @@ export default function LoginForm({ initialError }: { initialError?: string }) {
             autoFocus
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            placeholder="123456"
+            placeholder="000000"
             aria-label="6-digit code"
             className={`${input} text-center text-2xl tracking-[0.5em]`}
           />

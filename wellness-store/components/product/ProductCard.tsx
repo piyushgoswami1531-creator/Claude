@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { effectivePrice, hasPriceRange } from "@/lib/catalog";
 import { discountPercent, formatPrice } from "@/lib/format";
 import type { Product } from "@/lib/types";
 
@@ -45,7 +46,7 @@ export default function ProductCard({ product, priority = false }: { product: Pr
       <div className="mt-3 px-0.5">
         <h3 className="line-clamp-2 font-sans text-[15px] font-medium text-ink-deep md:text-base">{product.name}</h3>
         <p className="mt-1 flex items-baseline gap-2">
-          <span className="text-base font-semibold text-ink-deep">{formatPrice(product.sale_price ?? product.price)}</span>
+          <span className="text-base font-semibold text-ink-deep">{hasPriceRange(product) && <span className="font-normal">From </span>}{formatPrice(effectivePrice(product))}</span>
           {onSale && <span className="text-sm text-ink/75 line-through">{formatPrice(product.price)}</span>}
         </p>
       </div>

@@ -2,9 +2,16 @@
  * Pure catalogue helpers: category trees, filtering, sorting, facets.
  * Kept free of data fetching so the same logic runs on dummy data and Supabase data.
  */
-import type { Category, Product } from "@/lib/types";
+import type { Category, Product, Variant } from "@/lib/types";
 
-export const effectivePrice = (p: Product) => p.sale_price ?? p.price;
+/** What a customer pays for one variant. place_order() in the database uses the same rule. */
+export const variantPrice = (p: Pick<Product, "price" | "sale_price">, v: Pick<Variant, "price">) => v.price ?? p.sale_price ?? p.price;
+
+/** The lowest price of a product, used for cards, sorting and price filters. */
+export const effectivePrice = (p: Product) => (p.variants.length ? Math.min(...p.variants.map((v) => variantPrice(p, v))) : p.sale_price ?? p.price);
+
+/** True when variants cost different amounts, so the card says "From". */
+export const hasPriceRange = (p: Product) => new Set(p.variants.map((v) => variantPrice(p, v))).size > 1;
 
 /** "30 ml" before "100 ml", "Pack of 3" before "Pack of 10". */
 export const sortSizes = (sizes: string[]) => [...sizes].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));

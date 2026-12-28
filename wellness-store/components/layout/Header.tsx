@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Logo from "@/components/layout/Logo";
+import CartLink from "@/components/cart/CartLink";
 import { CloseIcon, MenuIcon } from "@/components/ui/icons";
 import { hasOwnChrome } from "@/lib/chrome";
 import { siteConfig } from "@/lib/siteConfig";
@@ -39,7 +40,7 @@ export default function Header() {
       <div className="container flex h-16 items-center justify-between md:h-20">
         <Logo />
 
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
+        <nav className="ml-auto hidden items-center gap-1 md:flex" aria-label="Main">
           {siteConfig.nav.map((item) => (
             <Link
               key={item.href}
@@ -58,6 +59,8 @@ export default function Header() {
           ))}
         </nav>
 
+        <div className="flex items-center md:ml-4">
+        <CartLink />
         <button
           type="button"
           className="grid h-12 w-12 place-items-center rounded-full text-ink-deep transition hover:bg-surface md:hidden"
@@ -68,6 +71,7 @@ export default function Header() {
         >
           {open ? <CloseIcon /> : <MenuIcon />}
         </button>
+        </div>
       </div>
 
       {/* Mobile menu */}

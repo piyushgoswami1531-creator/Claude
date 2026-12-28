@@ -8,6 +8,10 @@ const priceFormatter = new Intl.NumberFormat(siteConfig.currency.locale, {
 
 export const formatPrice = (amount: number) => priceFormatter.format(amount);
 
+/** Order amounts are stored in paise. Shows paise only when there are any. */
+export const formatPaise = (paise: number) =>
+  paise % 100 === 0 ? formatPrice(paise / 100) : new Intl.NumberFormat(siteConfig.currency.locale, { style: "currency", currency: siteConfig.currency.code }).format(paise / 100);
+
 export const discountPercent = (price: number, sale: number) => Math.round(((price - sale) / price) * 100);
 
 /** "Plain Storage Pouch!" → "plain-storage-pouch" */

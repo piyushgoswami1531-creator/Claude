@@ -5,8 +5,8 @@ import ProductRail from "@/components/home/ProductRail";
 import Gallery from "@/components/product/Gallery";
 import ProductPurchase from "@/components/product/ProductPurchase";
 import Breadcrumbs, { type Crumb } from "@/components/ui/Breadcrumbs";
-import { effectivePrice, sortSizes } from "@/lib/catalog";
-import { discountPercent, formatPrice } from "@/lib/format";
+import { effectivePrice } from "@/lib/catalog";
+import { formatPrice } from "@/lib/format";
 import { getProductBySlug, getProducts, getRelated } from "@/lib/queries";
 import { siteConfig } from "@/lib/siteConfig";
 
@@ -41,8 +41,11 @@ export default async function ProductPage({ params }: Props) {
   const { product, category, parent } = found;
   const related = await getRelated(product);
 
-  const price = effectivePrice(product);
-  const onSale = product.sale_price !== null;
+  const details = [
+    ["Material", product.material],
+    ["Country of origin", product.country_of_origin],
+    ["Made or imported by", product.maker],
+  ].filter(([, value]) => value);
 
   const crumbs: Crumb[] = [{ label: "Shop", href: "/shop" }];
   if (parent) crumbs.push({ label: parent.name, href: `/shop/${parent.slug}` });
@@ -59,28 +62,23 @@ export default async function ProductPage({ params }: Props) {
             {category && <p className="eyebrow mb-3">{category.name}</p>}
             <h1 className="text-3xl leading-tight md:text-5xl">{product.name}</h1>
 
-            <div className="mt-4 flex flex-wrap items-baseline gap-3">
-              <span className="text-2xl font-semibold text-ink-deep md:text-3xl">{formatPrice(price)}</span>
-              {onSale && (
-                <>
-                  <span className="text-lg text-ink/75 line-through">{formatPrice(product.price)}</span>
-                  <span className="rounded-full bg-primary px-2.5 py-1 text-sm font-semibold text-canvas">
-                    Save {discountPercent(product.price, product.sale_price!)}%
-                  </span>
-                </>
-              )}
-            </div>
-            <p className={`mt-2 text-sm font-medium ${product.in_stock ? "text-ink/75" : "text-ink-deep"}`}>
-              {product.in_stock ? "In stock" : "Sold out"}
-            </p>
-
             {product.description && <p className="mt-6 text-base leading-relaxed text-ink/80 md:text-lg">{product.description}</p>}
 
             <div className="mt-8">
-              <ProductPurchase sizes={sortSizes(product.sizes)} colours={product.colours} inStock={product.in_stock} />
+              <ProductPurchase product={{ price: product.price, sale_price: product.sale_price, in_stock: product.in_stock, variants: product.variants }} />
             </div>
 
-            <p className="mt-8 border-t border-surface-strong pt-6 text-[15px] leading-relaxed text-ink/80">
+            {details.length > 0 && (
+              <dl className="mt-8 space-y-2 border-t border-surface-strong pt-6 text-[15px]">
+                {details.map(([label, value]) => (
+                  <div key={label} className="grid grid-cols-[10rem_1fr] gap-3">
+                    <dt className="text-ink/75">{label}</dt>
+                    <dd className="text-ink-deep">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            <p className="mt-6 border-t border-surface-strong pt-6 text-[15px] leading-relaxed text-ink/80">
               Sent in a plain box with a neutral sender name. See our <Link href="/about" className="text-ink-deep underline underline-offset-4">privacy promise</Link>.
             </p>
           </div>

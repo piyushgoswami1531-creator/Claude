@@ -10,6 +10,7 @@ import { unstable_cache } from "next/cache";
 import { descendantIds, inCategory, sortProducts } from "@/lib/catalog";
 import { mockCategories, mockProducts } from "@/lib/data/seedData";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { releaseExpiredOrders } from "@/lib/orders";
 import { createPublicClient } from "@/lib/supabase/public";
 import type { Category, Product } from "@/lib/types";
 
@@ -18,6 +19,7 @@ export const CATALOG_TAG = "catalog";
 type Catalog = { categories: Category[]; products: Product[] };
 
 async function fetchFromSupabase(): Promise<Catalog> {
+  await releaseExpiredOrders(); // so stock held by abandoned checkouts shows up again
   const supabase = createPublicClient();
   const [cats, prods] = await Promise.all([
     supabase
@@ -28,7 +30,7 @@ async function fetchFromSupabase(): Promise<Catalog> {
     supabase
       .from("products")
       .select(
-        "id, category_id, name, slug, description, price, sale_price, sizes, colours, in_stock, is_featured, created_at, product_images (url, width, height, alt, sort_order)",
+        "id, category_id, name, slug, description, price, sale_price, sizes, colours, in_stock, is_featured, created_at, material, country_of_origin, maker, product_variants (id, size, colour, price, stock, sort_order), product_images (url, width, height, alt, sort_order)",
       )
       .order("created_at", { ascending: false }),
   ]);
@@ -40,14 +42,21 @@ async function fetchFromSupabase(): Promise<Catalog> {
 
   const products: Product[] = prods.data
     .filter((p) => activeIds.has(p.category_id))
-    .map(({ product_images, ...p }) => ({
+    .map(({ product_images, product_variants, ...p }) => {
+      const variants = [...(product_variants ?? [])]
+        .sort((a, b) => a.sort_order - b.sort_order)
+        .map((v) => ({ id: v.id, size: v.size, colour: v.colour, stock: v.stock, price: v.price === null ? null : Number(v.price) }));
+      return {
       ...p,
+      variants,
+      in_stock: p.in_stock && variants.some((v) => v.stock > 0),
       price: Number(p.price),
       sale_price: p.sale_price === null ? null : Number(p.sale_price),
       images: [...(product_images ?? [])]
         .sort((a, b) => a.sort_order - b.sort_order)
         .map((img) => ({ ...img, width: img.width ?? 1200, height: img.height ?? 1500 })),
-    }));
+      };
+    });
 
   return { categories, products };
 }

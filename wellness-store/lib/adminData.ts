@@ -5,18 +5,22 @@ import type { createSessionClient } from "@/lib/supabase/server";
 type Client = ReturnType<typeof createSessionClient>;
 
 const PRODUCT_FIELDS =
-  "id, name, slug, description, category_id, price, sale_price, sizes, colours, in_stock, is_featured, created_at, product_images (storage_path, url, width, height, sort_order)";
+  "id, name, slug, description, category_id, price, sale_price, sizes, colours, in_stock, is_featured, created_at, material, country_of_origin, maker, product_variants (size, colour, price, stock, sort_order), product_images (storage_path, url, width, height, sort_order)";
 
-type Row = Omit<AdminProduct, "images" | "price" | "sale_price"> & {
+type Row = Omit<AdminProduct, "images" | "variants" | "price" | "sale_price"> & {
   price: number | string;
   sale_price: number | string | null;
+  product_variants: { size: string; colour: string; price: number | string | null; stock: number; sort_order: number }[];
   product_images: { storage_path: string | null; url: string; width: number | null; height: number | null; sort_order: number }[];
 };
 
-const toProduct = ({ product_images, ...p }: Row): AdminProduct => ({
+const toProduct = ({ product_images, product_variants, ...p }: Row): AdminProduct => ({
   ...p,
   price: Number(p.price),
   sale_price: p.sale_price === null ? null : Number(p.sale_price),
+  variants: [...product_variants]
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((v) => ({ size: v.size, colour: v.colour, stock: v.stock, price: v.price === null ? null : Number(v.price) })),
   images: [...product_images]
     .sort((a, b) => a.sort_order - b.sort_order)
     .map((i) => ({ storage_path: i.storage_path, url: i.url, width: i.width ?? 1200, height: i.height ?? 1500 })),

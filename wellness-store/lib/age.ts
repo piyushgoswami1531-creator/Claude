@@ -9,9 +9,12 @@ export const AGE_COOKIE_DAYS = 30;
  */
 const OPEN_PAGES = ["/age", "/about", "/support"];
 
+/** Called by the payment gateway, not by people. It checks a signature instead. */
+const OPEN_ENDPOINTS = ["/api/payments/webhook"];
+
 export const needsAgeCheck = (pathname: string) => {
   const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/"); // has its own login
-  return !isAdmin && !OPEN_PAGES.includes(pathname);
+  return !isAdmin && !OPEN_PAGES.includes(pathname) && !OPEN_ENDPOINTS.includes(pathname);
 };
 
 /** Where to go after the gate. Only ever a path on this site, never another domain. */

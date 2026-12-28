@@ -9,12 +9,12 @@ An installable (PWA) online store for adult personal care products, sold in Indi
 | Phase | What | State |
 |---|---|---|
 | 1 | Catalogue, 18+ gate, neutral branding, installable app, product admin | **Done** |
-| 2 | Customer login, cart, addresses, checkout, stock, test payments | Not started |
+| 2 | Customer login, cart, addresses, checkout, stock, test payments | **Done** |
 | 3 | Admin orders: packing, shipping, cancellations, refunds | Not started |
 | 4 | Real payment gateway | Waiting for a gateway to approve the business in writing |
 | 5 | Final policies, account deletion, security tests, emails | Not started |
 
-**Customers can't order yet.** Product pages say "Ordering opens soon". Products, prices, promises and policies are demo text.
+**Real sales aren't possible yet.** Checkout works only with a pretend payment gateway, and there is no admin screen for orders until phase 3 (see them in Supabase, table `orders`). Products, prices, delivery charges, promises and policies are demo values.
 
 ## Run it
 
@@ -26,12 +26,12 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Without Supabase keys the shop uses 14 demo products. The admin (`/admin`) needs Supabase.
+Open http://localhost:3000. Without Supabase keys the shop uses 14 demo products. The cart works too, but login, checkout and the admin (`/admin`) need Supabase.
 
 | Command | What it does |
 |---|---|
 | `npm run build` / `npm start` | Production build / serve it (installing the app only works here, not in `dev`) |
-| `npm test` | Age gate tests |
+| `npm test` | Age gate tests, plus stock, payment and access rules run against an in-memory Postgres |
 | `npm run lint` · `npm run typecheck` | Checks |
 | `npm run seed` | Load the demo products into Supabase (safe to re-run) |
 | `npm run seed -- --reset` | ⚠ Delete **all** products, then load the demo ones |
@@ -42,9 +42,21 @@ Open http://localhost:3000. Without Supabase keys the shop uses 14 demo products
 - `middleware.ts` checks every request on the server. Without the `age_ok` cookie, the visitor is sent to `/age` and no product content is sent.
 - **New pages are gated automatically.** To open a page to everyone, add it to `OPEN_PAGES` in `lib/age.ts`, and never put products on it.
 - The answer is remembered for 30 days in one cookie that page scripts can't read.
-- It is a self-declaration, not ID verification. Phase 2 asks again at checkout. Confirm with a lawyer that this is enough.
+- It is a self-declaration, not ID verification. Checkout asks again and stores the time with the order. Confirm with a lawyer that this is enough.
 - It protects pages, not raw files: product photos and the Supabase catalogue can still be reached directly by someone who knows the address. Keep every photo and description non-explicit.
 - Search engines can't read product pages, because they can't pass the gate. Only `/about` and `/support` are in the sitemap.
+
+## How orders and payments work
+
+1. **Cart:** one cookie with option ids and quantities. Names and prices are always looked up again.
+2. **Checkout:** `place_order()` in the database locks the stock, checks it, adds up the prices itself and creates the order. If the total differs from what the customer saw, it stops and shows the new one. A double tap makes one order.
+3. **Stock is held for 30 minutes.** Unpaid orders then expire and the stock goes back, the next time the catalogue is refreshed or someone checks out.
+4. **Payment:** only a signed message to `/api/payments/webhook` can mark an order paid, never the customer's browser. Repeated messages do nothing, and a wrong amount is refused.
+5. **Late or double payments** are flagged in `payments.needs_refund`. Until phase 3, check that column by hand.
+
+Customers can read only their own orders and can't change them. All order changes go through database functions that only the server may call.
+
+**To connect a real gateway (phase 4):** add a file beside `lib/payments/testProvider.ts` that implements `PaymentProvider`, and list it in `lib/payments/index.ts`.
 
 ## Privacy choices
 
@@ -66,7 +78,10 @@ In **SQL Editor**, run these files in order (copy-paste each and press Run):
 1. `supabase/migrations/0001_init.sql` — tables, security rules, photo bucket
 2. `supabase/migrations/0002_replace_product_images.sql` — safe photo updates for the admin
 
-Both are safe to run again.
+3. `supabase/migrations/0003_variants.sql` — price and stock for each size and colour, legal details
+4. `supabase/migrations/0004_orders.sql` — addresses, orders, payments
+
+All are safe to run again. If you already had products, 0003 starts every option at **0 in stock**, so enter the real numbers in the admin.
 
 ### 3. Add the owner's email
 Still in the SQL Editor (use lowercase):
@@ -82,17 +97,17 @@ Supabase's default login email contains a link, not a code. In **Authentication 
 
 ```html
 <h2>Your login code</h2>
-<p>Enter this code to manage your shop: <strong>{{ .Token }}</strong></p>
+<p>Enter this code to log in: <strong>{{ .Token }}</strong></p>
 <p>It expires in 1 hour. If you didn't ask for it, ignore this email.</p>
 ```
 
-*Confirm signup* is used the very first time the owner logs in; *Magic Link* after that.
+*Confirm signup* is used the first time someone logs in; *Magic Link* after that. Customers get the same email, so keep it neutral, and keep the code at 6 digits.
 
 ### 5. Set the site URL
 In **Authentication → URL Configuration**, set **Site URL** to your live address (e.g. `https://yourshop.in`). For local testing, `http://localhost:3000` is fine.
 
 ### 6. Email sending limits
-Supabase's built-in email sender is only for testing and allows just a few emails per hour. Before launch, connect a real email provider (Resend, Brevo, Amazon SES, …) under **Authentication → SMTP Settings** (or **Emails → SMTP**).
+Supabase's built-in email sender is only for testing and allows just a few emails per hour. Customers log in by email, so before launch you must connect a real email provider (Resend, Brevo, Amazon SES, …) under **Authentication → SMTP Settings** (or **Emails → SMTP**).
 
 ### 7. Add your keys
 ```bash
@@ -102,6 +117,8 @@ Fill in from **Project Settings → API**:
 - `NEXT_PUBLIC_SUPABASE_URL` — Project URL
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — `anon` / publishable key
 - `SUPABASE_SERVICE_ROLE_KEY` — `service_role` / secret key (**keep secret**)
+
+To try checkout, also set `PAYMENTS_PROVIDER=test` and a random `PAYMENTS_WEBHOOK_SECRET`. Anyone can then "pay" without money, so never use it on a shop that ships. Those orders are marked `is_test`.
 
 ### 8. Load the dummy products (optional)
 ```bash
@@ -120,7 +137,10 @@ When the real products are in, remove the dummy ones from the admin, or in SQL: 
 - [ ] Real name, checked for existing trademarks ("Quiet Goods" is only a working name), in `lib/siteConfig.ts`
 - [ ] Every `[PLACEHOLDER]` in `lib/siteConfig.ts`: contact, registered business, GSTIN, grievance officer, return policy
 - [ ] The promises in `lib/siteConfig.ts` match what the business really does
-- [ ] Legal product details on each listing, such as MRP, country of origin and maker or importer (fields to be added with phase 2's product variants)
+- [ ] Material, country of origin and maker or importer filled in on each listing, and a lawyer's check of what else is required
+- [ ] Delivery charges in `lib/siteConfig.ts` agreed with the courier
+- [ ] `PAYMENTS_PROVIDER` is a real gateway, not `test`, and test orders are deleted
+- [ ] A real email provider for login codes, with a neutral sender name, and login rate limits reviewed in Supabase
 - [ ] Terms, privacy, refund and shipping pages reviewed by a lawyer
 - [ ] Demo products removed
 
@@ -131,6 +151,8 @@ When the real products are in, remove the dummy ones from the admin, or in SQL: 
 | Name, text, contact, FAQ, pack sizes, price filters | `lib/siteConfig.ts` |
 | Colours | `theme/palette.ts` (and the two `offline.html` files in `public/`) |
 | Age gate | `lib/age.ts`, `middleware.ts`, `app/age/` |
+| Cart, checkout, orders | `lib/cart.ts`, `app/checkout/`, `app/orders/` |
+| Payments | `lib/payments/` |
 | Demo products | `lib/data/seedData.ts` |
 | Database and access rules | `supabase/migrations/` |
 | AI listing prompt | `app/admin/_actions/ai.ts` |

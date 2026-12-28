@@ -12,6 +12,8 @@ import { COMMON_COLOURS } from "@/lib/colours";
 import { removePhotos } from "@/lib/photoUpload";
 import { siteConfig } from "@/lib/siteConfig";
 
+const optionKey = (size: string, colour: string) => `${size}|${colour}`;
+
 type Props = {
   categories: AdminCategory[];
   product?: AdminProduct; // editing when set
@@ -36,6 +38,11 @@ export default function ProductForm({ categories, product, initialFiles, aiEnabl
   const [colours, setColours] = useState<string[]>(product?.colours ?? []);
   const [customColour, setCustomColour] = useState("");
   const [customSize, setCustomSize] = useState("");
+  // Stock and price typed for each option, kept while options are switched on and off.
+  const [rows, setRows] = useState<Record<string, { stock: string; price: string }>>(() =>
+    Object.fromEntries((product?.variants ?? []).map((v) => [optionKey(v.size, v.colour), { stock: String(v.stock), price: v.price === null ? "" : String(v.price) }])),
+  );
+  const [legal, setLegal] = useState({ material: product?.material ?? "", country_of_origin: product?.country_of_origin ?? "", maker: product?.maker ?? "" });
   const [inStock, setInStock] = useState(product?.in_stock ?? true);
   const [featured, setFeatured] = useState(product?.is_featured ?? false);
   const [error, setError] = useState("");
@@ -50,7 +57,7 @@ export default function ProductForm({ categories, product, initialFiles, aiEnabl
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Clear the old message as soon as the owner changes anything.
-  useEffect(() => setError(""), [name, categoryId, price, salePrice, sizes, colours, photos.items.length]);
+  useEffect(() => setError(""), [name, categoryId, price, salePrice, sizes, colours, rows, photos.items.length]);
 
   const groups = useMemo(() => {
     const top = categories.filter((c) => !c.parent_id);
@@ -108,6 +115,9 @@ export default function ProductForm({ categories, product, initialFiles, aiEnabl
     setCustomColour("");
   };
 
+  const options = (sizes.length ? sizes : [""]).flatMap((size) => (colours.length ? colours : [""]).map((colour) => ({ size, colour, key: optionKey(size, colour) })));
+  const setRow = (key: string, change: Partial<{ stock: string; price: string }>) => setRows((r) => ({ ...r, [key]: { ...(r[key] ?? { stock: "", price: "" }), ...change } }));
+
   const cancel = () => {
     removePhotos(photos.unsavedUploads(product?.images ?? []));
     onCancel();
@@ -124,7 +134,8 @@ export default function ProductForm({ categories, product, initialFiles, aiEnabl
       !name.trim() ? "Please give the product a name." :
       !categoryId ? "Please choose a category." :
       !p || p <= 0 ? "Please enter the price." :
-      s !== null && (!s || s >= p) ? "The offer price must be lower than the normal price." : "";
+      s !== null && (!s || s >= p) ? "The offer price must be lower than the normal price." :
+      options.some((o) => !/^\d+$/.test(rows[o.key]?.stock ?? "")) ? "Please enter how many you have of each option. Type 0 if there are none." : "";
     if (problem) {
       setError(problem);
       return;
@@ -132,8 +143,15 @@ export default function ProductForm({ categories, product, initialFiles, aiEnabl
 
     startSaving(async () => {
       const images = photos.photos;
+      const variants = options.map(({ size, colour, key }) => ({
+        size,
+        colour,
+        stock: Number(rows[key].stock),
+        price: parseMoney(rows[key].price),
+        was: product?.variants.find((v) => v.size === size && v.colour === colour)?.stock ?? 0,
+      }));
       const res = await saveProduct(
-        { name, description, category_id: categoryId, price: p!, sale_price: s, sizes, colours, in_stock: inStock, is_featured: featured, images },
+        { name, description, category_id: categoryId, price: p!, sale_price: s, sizes, colours, in_stock: inStock, is_featured: featured, images, variants, ...legal },
         product?.id,
       );
       if (!res.ok) {
@@ -289,13 +307,45 @@ export default function ProductForm({ categories, product, initialFiles, aiEnabl
         </div>
       </Section>
 
+      <Section title="How many do you have?" hint="Goes down by itself when customers order.">
+        <ul className="space-y-3">
+          {options.map(({ size, colour, key }) => {
+            const label = [size, colour].filter(Boolean).join(", ") || "This product";
+            return (
+              <li key={key} className="grid grid-cols-2 gap-3 rounded-2xl border border-surface-strong p-3 sm:grid-cols-[1fr_9rem_11rem] sm:items-end">
+                <p className="col-span-2 text-base font-medium text-ink-deep sm:col-span-1 sm:pb-4">{label}</p>
+                <label className="block text-base text-ink/80">
+                  In stock
+                  <input inputMode="numeric" value={rows[key]?.stock ?? ""} onChange={(e) => setRow(key, { stock: e.target.value.replace(/\D/g, "") })} aria-label={`Number in stock: ${label}`} className={`${field} mt-1 h-14`} />
+                </label>
+                <label className="block text-base text-ink/80">
+                  Price if different
+                  <input inputMode="decimal" value={rows[key]?.price ?? ""} onChange={(e) => setRow(key, { price: e.target.value })} placeholder="Same" aria-label={`Price if different: ${label}`} className={`${field} mt-1 h-14`} />
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      </Section>
+
+      <Section title="Legal details" hint="Shown on the product page. Copy them from the pack.">
+        <div className="space-y-3">
+          {([["material", "Material"], ["country_of_origin", "Country of origin"], ["maker", "Manufacturer or importer, with address"]] as const).map(([key, label]) => (
+            <label key={key} className="block text-base text-ink/80">
+              {label}
+              <input value={legal[key]} maxLength={300} onChange={(e) => setLegal((l) => ({ ...l, [key]: e.target.value }))} className={`${field} mt-1 h-14`} />
+            </label>
+          ))}
+        </div>
+      </Section>
+
       <Section title="Description" hint="What it is, material and how to clean it. No explicit wording or medical claims.">
         <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} aria-label="Description" className={`${field} py-3 text-base leading-relaxed`} />
       </Section>
 
       <Section title="Show on website">
         <div className="rounded-2xl border border-surface-strong bg-surface p-1">
-          <Toggle label="In stock" checked={inStock} onChange={setInStock} />
+          <Toggle label="On sale" checked={inStock} onChange={setInStock} />
           <Toggle label="Featured on home page" checked={featured} onChange={setFeatured} />
         </div>
       </Section>

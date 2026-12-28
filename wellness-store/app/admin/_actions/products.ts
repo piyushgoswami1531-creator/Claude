@@ -2,7 +2,7 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { requireAdmin } from "@/lib/admin";
-import type { ActionResult, AdminPhoto, ProductInput } from "@/lib/adminTypes";
+import type { ActionResult, AdminPhoto, ProductInput, VariantInput } from "@/lib/adminTypes";
 import { slugify } from "@/lib/format";
 import { CATALOG_TAG } from "@/lib/queries";
 import { PRODUCT_BUCKET, isValidPhotoPath, publicPhotoUrl } from "@/lib/storage";
@@ -36,6 +36,24 @@ function cleanPhotos(images: AdminPhoto[]): AdminPhoto[] | null {
   return out;
 }
 
+const count = (n: unknown) => (Number.isInteger(Number(n)) && Number(n) >= 0 && Number(n) <= 100_000 ? Number(n) : null);
+
+/** Exactly one variant for every size and colour combination. */
+function cleanVariants(input: unknown, sizes: string[], colours: string[]): VariantInput[] | null {
+  const given = Array.isArray(input) ? (input as VariantInput[]) : [];
+  const out: VariantInput[] = [];
+  for (const size of sizes.length ? sizes : [""]) {
+    for (const colour of colours.length ? colours : [""]) {
+      const v = given.find((g) => g.size === size && g.colour === colour);
+      const stock = count(v?.stock), was = count(v?.was);
+      const price = v?.price === null || v?.price === undefined ? null : Math.round(Number(v.price) * 100) / 100;
+      if (!v || stock === null || was === null || (price !== null && !(price > 0))) return null;
+      out.push({ size, colour, stock, was, price });
+    }
+  }
+  return out;
+}
+
 function validate(input: ProductInput): { ok: true; value: ProductInput } | { ok: false; message: string } {
   const name = String(input.name ?? "").trim().slice(0, 120);
   const price = Math.round(Number(input.price) * 100) / 100;
@@ -51,6 +69,11 @@ function validate(input: ProductInput): { ok: true; value: ProductInput } | { ok
     return { ok: false, message: "The offer price must be lower than the normal price." };
   }
 
+  const sizes = clean(input.sizes, 12), colours = clean(input.colours, 12);
+  const variants = cleanVariants(input.variants, sizes, colours);
+  if (!variants) return { ok: false, message: "Please enter how many you have of each option." };
+  const line = (v: unknown) => String(v ?? "").trim().slice(0, 300);
+
   return {
     ok: true,
     value: {
@@ -59,8 +82,12 @@ function validate(input: ProductInput): { ok: true; value: ProductInput } | { ok
       category_id: String(input.category_id),
       price,
       sale_price: sale,
-      sizes: clean(input.sizes, 12),
-      colours: clean(input.colours, 12),
+      sizes,
+      colours,
+      variants,
+      material: line(input.material),
+      country_of_origin: line(input.country_of_origin),
+      maker: line(input.maker),
       in_stock: Boolean(input.in_stock),
       is_featured: Boolean(input.is_featured),
       images,
@@ -84,11 +111,16 @@ async function replaceImages(supabase: Supabase, productId: string, images: Admi
   if (paths.length) await supabase.storage.from(PRODUCT_BUCKET).remove(paths);
 }
 
+async function saveVariants(supabase: Supabase, productId: string, variants: VariantInput[]) {
+  const { error } = await supabase.rpc("save_product_variants", { p_product_id: productId, p_variants: variants });
+  if (error) throw new Error(error.message);
+}
+
 export async function saveProduct(input: ProductInput, id?: string): Promise<ActionResult<{ id: string; slug: string }>> {
   const { supabase } = await requireAdmin();
   const v = validate(input);
   if (!v.ok) return v;
-  const { images, ...fields } = v.value;
+  const { images, variants, ...fields } = v.value;
 
   try {
     if (id) {
@@ -98,6 +130,7 @@ export async function saveProduct(input: ProductInput, id?: string): Promise<Act
       const slug = current.name === fields.name ? current.slug : await uniqueSlug(supabase, fields.name, id);
       const { error } = await supabase.from("products").update({ ...fields, slug }).eq("id", id);
       if (error) throw new Error(error.message);
+      await saveVariants(supabase, id, variants);
       await replaceImages(supabase, id, images);
       refreshSite(current.slug);
       if (slug !== current.slug) revalidatePath(`/product/${slug}`);
@@ -108,9 +141,10 @@ export async function saveProduct(input: ProductInput, id?: string): Promise<Act
     const { data, error } = await supabase.from("products").insert({ ...fields, slug }).select("id").single();
     if (error) throw new Error(error.message);
     try {
+      await saveVariants(supabase, data.id, variants);
       await replaceImages(supabase, data.id, images);
     } catch (e) {
-      await supabase.from("products").delete().eq("id", data.id); // don't leave a product without photos
+      await supabase.from("products").delete().eq("id", data.id); // don't leave a half-saved product
       throw e;
     }
     refreshSite(slug);

@@ -37,6 +37,9 @@ export const siteConfig = {
     grievanceOfficer: { name: "[Name]", designation: "[Designation]", contact: "[grievance@email.com]" },
   },
 
+  // Draft delivery charges, in rupees. Confirm with the courier.
+  shipping: { fee: 79, freeFrom: 999 },
+
   currency: { code: "INR", symbol: "₹", locale: "en-IN" },
 
   // Home page hero.
@@ -66,9 +69,9 @@ export const siteConfig = {
   faq: [
     { q: "What does the package look like?", a: "A plain box with a neutral sender name. The product and shop category are not mentioned on the outside." },
     { q: "Who can shop here?", a: "Adults aged 18 and over. You confirm your age before browsing." },
-    { q: "Can I order right now?", a: "Not yet. You can browse the range today. Ordering and online payment are being set up and will happen right here in the app." },
+    { q: "How do I order?", a: "Add products to your cart, log in with a code we email you, and check out right here. Ordering on WhatsApp or by phone isn't available." },
     { q: "Can I return a product?", a: "[Return policy to be confirmed. State clearly which opened hygiene products can't be returned, and how damaged or wrong items are handled.]" },
-    { q: "What data do you keep?", a: "While browsing, only a cookie that remembers you confirmed your age, for 30 days. There are no advertising trackers." },
+    { q: "What data do you keep?", a: "While browsing: one cookie that remembers you confirmed your age and one that holds your cart, each for 30 days. When you order: your email, delivery address, phone number and what you bought. There are no advertising trackers." },
   ],
 
   /** Quick picks in the admin form. Any other label can be typed in. */
@@ -85,6 +88,7 @@ export const siteConfig = {
   nav: [
     { label: "Home", href: "/" },
     { label: "Shop", href: "/shop" },
+    { label: "My orders", href: "/orders" },
     { label: "Privacy promise", href: "/about" },
     { label: "Support", href: "/support" },
   ],

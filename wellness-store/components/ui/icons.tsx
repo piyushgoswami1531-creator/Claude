@@ -48,3 +48,6 @@ export const BoxIcon = (p: IconProps) => (
 export const LockIcon = (p: IconProps) => (
   <svg {...base(p)}><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
 );
+export const BagIcon = (p: IconProps) => (
+  <svg {...base(p)}><path d="M5 8h14l1 13H4L5 8Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>
+);

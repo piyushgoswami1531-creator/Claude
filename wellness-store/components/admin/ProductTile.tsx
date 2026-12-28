@@ -14,6 +14,7 @@ export default function ProductTile({ product, onDelete }: { product: AdminProdu
   const [flags, setFlags] = useState({ in_stock: product.in_stock, is_featured: product.is_featured });
   const [busy, setBusy] = useState(false);
   const cover = product.images[0];
+  const left = product.variants.reduce((n, v) => n + v.stock, 0);
 
   const change = async (field: keyof typeof flags, value: boolean) => {
     setFlags((f) => ({ ...f, [field]: value })); // show it straight away
@@ -24,7 +25,7 @@ export default function ProductTile({ product, onDelete }: { product: AdminProdu
       setFlags((f) => ({ ...f, [field]: !value }));
       toast(res.message, "error");
     } else {
-      toast(field === "in_stock" ? (value ? "Marked in stock" : "Marked sold out") : value ? "Now featured on home page" : "Removed from featured");
+      toast(field === "in_stock" ? (value ? "Customers can buy this" : "Taken off sale") : value ? "Now featured on home page" : "Removed from featured");
     }
   };
 
@@ -32,7 +33,7 @@ export default function ProductTile({ product, onDelete }: { product: AdminProdu
     <li className="overflow-hidden rounded-3xl border border-surface-strong bg-surface">
       <div className="relative aspect-[4/5] bg-canvas">
         {cover && <Image src={cover.url} alt="" fill sizes="(min-width: 768px) 33vw, 50vw" className={`object-cover ${flags.in_stock ? "" : "opacity-40 grayscale"}`} />}
-        {!flags.in_stock && <span className="absolute left-3 top-3 rounded-full bg-canvas px-3 py-1.5 text-base font-semibold text-ink-deep">Sold out</span>}
+        {!flags.in_stock && <span className="absolute left-3 top-3 rounded-full bg-canvas px-3 py-1.5 text-base font-semibold text-ink-deep">Off sale</span>}
       </div>
       <div className="p-3">
         <p className="line-clamp-2 min-h-[3rem] text-base font-medium leading-6 text-ink-deep">{product.name}</p>
@@ -41,8 +42,9 @@ export default function ProductTile({ product, onDelete }: { product: AdminProdu
           {product.sale_price !== null && <span className="ml-2 text-base font-normal text-ink/75 line-through">{formatPrice(product.price)}</span>}
         </p>
       </div>
+      <p className="px-3 pb-3 text-base text-ink/75">{left === 0 ? "None left" : `${left} left`}</p>
       <div className="border-t border-surface-strong px-1 py-1">
-        <Toggle label="In stock" checked={flags.in_stock} disabled={busy} onChange={(v) => change("in_stock", v)} />
+        <Toggle label="On sale" checked={flags.in_stock} disabled={busy} onChange={(v) => change("in_stock", v)} />
         <Toggle label="Featured" checked={flags.is_featured} disabled={busy} onChange={(v) => change("is_featured", v)} />
       </div>
       <div className="grid grid-cols-2 gap-2 border-t border-surface-strong p-2">

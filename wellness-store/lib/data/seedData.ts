@@ -30,7 +30,7 @@ export const seedCategories: SeedCategory[] = [
   top("Care & Storage", "care-and-storage", "pouch", 5, "Cleaners, pouches and cases"),
 ];
 
-type SeedProduct = {
+export type SeedProduct = {
   name: string;
   slug: string;
   category: string; // category slug
@@ -39,6 +39,8 @@ type SeedProduct = {
   price: number;
   sale_price?: number;
   sizes: string[];
+  /** Price of a size when it differs from `price`. */
+  sizePrices?: Record<string, number>;
   colours: string[];
   featured?: boolean;
   in_stock?: boolean;
@@ -62,19 +64,19 @@ export const seedProducts: SeedProduct[] = [
     price: 2799, sizes: [], colours: ["White"], in_stock: false },
   { name: "Water-Based Lubricant", slug: "water-based-lubricant", category: "water-based-lubricants", shape: "bottle",
     description: "A fragrance-free, water-based lubricant. Rinses off with water.",
-    price: 399, sizes: ["50 ml", "100 ml"], colours: [], featured: true },
+    price: 399, sizes: ["50 ml", "100 ml"], sizePrices: { "100 ml": 649 }, colours: [], featured: true },
   { name: "Aloe Water-Based Lubricant", slug: "aloe-water-based-lubricant", category: "water-based-lubricants", shape: "bottle",
     description: "A water-based lubricant with aloe vera, in a flip-top bottle.",
-    price: 449, sale_price: 379, sizes: ["50 ml", "100 ml"], colours: [] },
+    price: 449, sale_price: 379, sizes: ["50 ml", "100 ml"], sizePrices: { "100 ml": 629 }, colours: [] },
   { name: "Silicone-Based Lubricant", slug: "silicone-based-lubricant", category: "silicone-based-lubricants", shape: "tube",
     description: "A long-lasting silicone-based lubricant. Not for use with silicone products.",
-    price: 699, sizes: ["30 ml", "50 ml"], colours: [] },
+    price: 699, sizes: ["30 ml", "50 ml"], sizePrices: { "50 ml": 999 }, colours: [] },
   { name: "Classic Condoms", slug: "classic-condoms", category: "condoms", shape: "box",
     description: "Smooth natural rubber latex condoms, individually wrapped.",
-    price: 199, sizes: ["Pack of 3", "Pack of 10"], colours: [], featured: true },
+    price: 199, sizes: ["Pack of 3", "Pack of 10"], sizePrices: { "Pack of 10": 499 }, colours: [], featured: true },
   { name: "Ultra-Thin Condoms", slug: "ultra-thin-condoms", category: "condoms", shape: "box",
     description: "Thinner natural rubber latex condoms, individually wrapped.",
-    price: 299, sale_price: 249, sizes: ["Pack of 3", "Pack of 10"], colours: [] },
+    price: 299, sale_price: 249, sizes: ["Pack of 3", "Pack of 10"], sizePrices: { "Pack of 10": 699 }, colours: [] },
   { name: "Unscented Massage Oil", slug: "unscented-massage-oil", category: "massage-and-body", shape: "bottle",
     description: "A light body massage oil with no added fragrance. Not for use with latex.",
     price: 549, sizes: ["100 ml"], colours: [] },
@@ -92,6 +94,15 @@ export const seedProducts: SeedProduct[] = [
 /** Number of placeholder images generated per product. */
 export const IMAGES_PER_PRODUCT = 2;
 export const IMAGE_SIZE = { width: 800, height: 1000 };
+
+/** Every size and colour combination, with made-up stock. */
+export const seedVariants = (p: SeedProduct) =>
+  (p.sizes.length ? p.sizes : [""]).flatMap((size) =>
+    (p.colours.length ? p.colours : [""]).map((colour) => ({ size, colour, price: p.sizePrices?.[size] ?? null, stock: p.in_stock === false ? 0 : 20 })),
+  );
+
+/** Demo text for the legal details every listing needs. */
+export const SEED_LEGAL = { material: null, country_of_origin: "[Country of origin]", maker: "[Manufacturer or importer, with address]" };
 
 // ─── Build typed objects the site can use without a database ───
 
@@ -122,6 +133,8 @@ export const mockProducts: Product[] = seedProducts.map((p, i) => ({
   is_featured: p.featured ?? false,
   // Spread creation dates so "New Arrivals" has a stable order.
   created_at: new Date(BASE_DATE - ((i * 7) % 24) * DAY).toISOString(),
+  ...SEED_LEGAL,
+  variants: seedVariants(p).map((v, n) => ({ id: `var-${p.slug}-${n}`, ...v })),
   images: Array.from({ length: IMAGES_PER_PRODUCT }, (_, n) => ({
     url: `/placeholders/${p.slug}-${n + 1}.svg`,
     ...IMAGE_SIZE,

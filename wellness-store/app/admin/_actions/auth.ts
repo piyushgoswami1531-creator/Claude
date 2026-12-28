@@ -2,42 +2,21 @@
 
 import { redirect } from "next/navigation";
 import { isAllowedAdminEmail } from "@/lib/admin";
-import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { sendCode, verifyCode, type AuthResult } from "@/lib/loginCode";
 import { createSessionClient } from "@/lib/supabase/server";
 
-export type AuthResult = { ok: true } | { ok: false; message: string };
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-export async function sendLoginCode(rawEmail: string): Promise<AuthResult> {
-  if (!isSupabaseConfigured) return { ok: false, message: "The shop database isn't connected yet. Add the Supabase keys first." };
-  const email = rawEmail.trim().toLowerCase();
-  if (!EMAIL_RE.test(email)) return { ok: false, message: "Please type a full email address." };
-
+export async function sendLoginCode(email: string): Promise<AuthResult> {
   // Only the owner's email can even receive a code.
-  if (!(await isAllowedAdminEmail(email))) {
-    return { ok: false, message: "This email can't manage the shop. Please use the owner's email." };
-  }
-
-  const { error } = await createSessionClient().auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
-  if (error) {
-    const wait = /rate|seconds|security purposes/i.test(error.message);
-    return { ok: false, message: wait ? "Please wait a minute before asking for another code." : "Couldn't send the code. Please try again." };
-  }
-  return { ok: true };
+  return sendCode(email, async (e) => ((await isAllowedAdminEmail(e)) ? null : "This email can't manage the shop. Please use the owner's email."));
 }
 
-export async function verifyLoginCode(rawEmail: string, rawCode: string): Promise<AuthResult> {
-  const email = rawEmail.trim().toLowerCase();
-  const token = rawCode.replace(/\D/g, "");
-  if (token.length < 6) return { ok: false, message: "The code has 6 digits — please check your email." };
-
-  const { error } = await createSessionClient().auth.verifyOtp({ email, token, type: "email" });
-  if (error) return { ok: false, message: "That code didn't work. It may have expired — ask for a new one." };
+export async function verifyLoginCode(email: string, code: string): Promise<AuthResult> {
+  const res = await verifyCode(email, code);
+  if (!res.ok) return res;
   redirect("/admin");
 }
 
 export async function logout() {
-  await createSessionClient().auth.signOut();
+  await createSessionClient().auth.signOut({ scope: "local" });
   redirect("/admin/login");
 }

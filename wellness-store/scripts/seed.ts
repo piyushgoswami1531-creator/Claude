@@ -9,7 +9,7 @@
  */
 import { existsSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
-import { IMAGES_PER_PRODUCT, IMAGE_SIZE, seedCategories, seedProducts } from "../lib/data/seedData";
+import { IMAGES_PER_PRODUCT, IMAGE_SIZE, SEED_LEGAL, seedCategories, seedProducts, seedVariants } from "../lib/data/seedData";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
@@ -75,11 +75,17 @@ async function main() {
     sizes: p.sizes,
     colours: p.colours,
     in_stock: p.in_stock ?? true,
+    ...SEED_LEGAL,
     is_featured: p.featured ?? false,
     created_at: new Date(now - ((i * 7) % 24) * DAY).toISOString(),
   }));
   const products = check("Saving products", await db.from("products").upsert(productRows, { onConflict: "slug" }).select("id, slug"));
   console.log(`• ${products.length} products`);
+
+  const idBySlug = new Map(products.map((p) => [p.slug, p.id]));
+  const variants = seedProducts.flatMap((p) => seedVariants(p).map((v, n) => ({ ...v, product_id: idBySlug.get(p.slug)!, sort_order: n })));
+  ok("Saving variants", await db.from("product_variants").upsert(variants, { onConflict: "product_id,size,colour" }));
+  console.log(`• ${variants.length} variants`);
 
   // Replace the placeholder images of seeded products (real uploads have a storage_path and are kept).
   const productIds = products.map((p) => p.id);

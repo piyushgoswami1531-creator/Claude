@@ -21,9 +21,6 @@ export async function requireAdmin() {
   // Same check the database security rules use.
   const { data: isAdmin, error } = await supabase.rpc("is_admin");
   if (error) throw new Error(error.message);
-  if (!isAdmin) {
-    await supabase.auth.signOut();
-    redirect("/admin/login?error=not-allowed");
-  }
+  if (!isAdmin) redirect("/admin/login?error=not-allowed"); // e.g. logged in as a customer
   return { supabase, user };
 }

@@ -3,10 +3,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { AGE_COOKIE, needsAgeCheck } from "@/lib/age";
 import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from "@/lib/supabase/env";
 
+/** Customer pages that need a login. */
+const LOGIN_PAGES = ["/checkout", "/orders", "/pay"];
+
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
-  if (pathname === "/admin" || pathname.startsWith("/admin/")) return adminSession(request);
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) return withSession(request, "/admin/login");
 
   // 18+ gate. Checked here on the server, so product pages are never sent to
   // someone who hasn't confirmed, even with JavaScript off.
@@ -19,15 +22,16 @@ export async function middleware(request: NextRequest) {
     response.headers.set("Cache-Control", "no-store");
     return response;
   }
+
+  if (LOGIN_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return withSession(request, "/login", pathname + search);
   return NextResponse.next();
 }
 
 /**
- * Keeps the admin's session fresh and sends logged-out visitors to the login page.
- * Whether the user is actually the shop owner is checked in app/admin (requireAdmin).
+ * Keeps the login fresh and sends logged-out visitors to the login page.
+ * Pages and actions check again who the user is (requireAdmin, requireCustomer).
  */
-async function adminSession(request: NextRequest) {
-  const isLogin = request.nextUrl.pathname === "/admin/login";
+async function withSession(request: NextRequest, loginPath: string, next?: string) {
   if (!isSupabaseConfigured) return NextResponse.next();
 
   let response = NextResponse.next({ request });
@@ -45,10 +49,11 @@ async function adminSession(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user && !isLogin) {
+  if (!user && request.nextUrl.pathname !== loginPath) {
     const url = request.nextUrl.clone();
-    url.pathname = "/admin/login";
+    url.pathname = loginPath;
     url.search = "";
+    if (next) url.searchParams.set("next", next);
     return NextResponse.redirect(url);
   }
   return response;

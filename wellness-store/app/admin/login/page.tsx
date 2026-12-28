@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import LoginForm from "@/app/admin/login/LoginForm";
+import { sendLoginCode, verifyLoginCode } from "@/app/admin/_actions/auth";
+import CodeLoginForm from "@/components/auth/CodeLoginForm";
 import { siteConfig } from "@/lib/siteConfig";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createSessionClient } from "@/lib/supabase/server";
@@ -10,8 +11,8 @@ export const dynamic = "force-dynamic";
 
 export default async function LoginPage({ searchParams }: { searchParams: { error?: string } }) {
   if (isSupabaseConfigured) {
-    const { data: { user } } = await createSessionClient().auth.getUser();
-    if (user) redirect("/admin");
+    const { data: isAdmin } = await createSessionClient().rpc("is_admin");
+    if (isAdmin) redirect("/admin");
   }
 
   return (
@@ -20,7 +21,7 @@ export default async function LoginPage({ searchParams }: { searchParams: { erro
       <h1 className="mb-2 text-center text-4xl">Shop manager</h1>
       <p className="mb-8 max-w-sm text-center text-base text-ink/75">Log in with your email. No password needed — we&apos;ll send you a code.</p>
       {isSupabaseConfigured ? (
-        <LoginForm initialError={searchParams.error === "not-allowed" ? "This account can't manage the shop." : undefined} />
+        <CodeLoginForm send={sendLoginCode} verify={verifyLoginCode} initialError={searchParams.error === "not-allowed" ? "This account can't manage the shop." : undefined} />
       ) : (
         <p className="max-w-sm rounded-2xl border border-surface-strong bg-surface p-5 text-base text-ink/80">
           The shop database isn&apos;t connected yet. Add your Supabase keys to <code>.env.local</code> (see README), then reload.
