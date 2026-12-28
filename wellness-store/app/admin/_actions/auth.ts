@@ -17,6 +17,6 @@ export async function verifyLoginCode(email: string, code: string): Promise<Auth
 }
 
 export async function logout() {
-  await createSessionClient().auth.signOut({ scope: "local" });
+  await (await createSessionClient()).auth.signOut({ scope: "local" });
   redirect("/admin/login");
 }

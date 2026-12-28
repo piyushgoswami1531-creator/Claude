@@ -16,6 +16,6 @@ export async function verifyCustomerCode(next: string, email: string, code: stri
 }
 
 export async function logoutCustomer() {
-  await createSessionClient().auth.signOut({ scope: "local" });
+  await (await createSessionClient()).auth.signOut({ scope: "local" });
   redirect("/");
 }

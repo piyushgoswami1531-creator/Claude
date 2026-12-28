@@ -12,7 +12,8 @@ import { STATUS_LABEL, canPay, formatDate } from "@/lib/orders";
 export const metadata: Metadata = { title: "Order" };
 export const dynamic = "force-dynamic";
 
-export default async function AdminOrderPage({ params }: { params: { id: string } }) {
+export default async function AdminOrderPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const { supabase } = await requireAdmin();
   if (!/^[0-9a-f-]{36}$/i.test(params.id)) notFound();
   const order = await getAdminOrder(supabase, params.id);

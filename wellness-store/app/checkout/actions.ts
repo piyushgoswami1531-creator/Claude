@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidateTag } from "next/cache";
+import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { parseAddress, type AddressInput } from "@/lib/address";
 import { FREE_SHIPPING_FROM_PAISE, SHIPPING_PAISE, getCart } from "@/lib/cart";
@@ -77,7 +77,7 @@ export async function placeOrder(checkoutKey: string, shownTotalPaise: number, f
     p_free_shipping_from_paise: FREE_SHIPPING_FROM_PAISE,
     p_is_test: provider.isTest,
   });
-  revalidateTag(CATALOG_TAG); // stock changed, or what we showed was out of date
+  updateTag(CATALOG_TAG); // stock changed, or what we showed was out of date
 
   if (error) {
     if (/out_of_stock|bad_cart/.test(error.message)) return { message: "Something in your cart just sold out. Please check your cart and try again." };
@@ -112,7 +112,7 @@ export async function cancelOrder(orderId: string): Promise<CheckoutResult> {
   const { data, error } = await createServiceClient().rpc("cancel_unpaid_order", { p_user_id: customer.id, p_order_id: orderId });
   if (error) console.error("Cancelling an order failed:", error.message);
   if (!data) return { message: "This order can't be cancelled here. Please contact support." };
-  revalidateTag(CATALOG_TAG);
+  updateTag(CATALOG_TAG);
   redirect(`/orders/${orderId}`);
 }
 

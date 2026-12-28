@@ -7,15 +7,16 @@ import { getCategories, getCategoryBySlug, getProductsInCategory } from "@/lib/q
 import { siteConfig } from "@/lib/siteConfig";
 
 type Props = {
-  params: { category: string };
-  searchParams: Record<string, string | string[] | undefined>;
+  params: Promise<{ category: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 export async function generateStaticParams() {
   return (await getCategories()).map((c) => ({ category: c.slug }));
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params: paramsPromise }: Props): Promise<Metadata> {
+  const params = await paramsPromise;
   const found = await getCategoryBySlug(params.category);
   if (!found) return {};
   const { category } = found;
@@ -25,7 +26,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function CategoryPage({ params, searchParams }: Props) {
+export default async function CategoryPage({ params: paramsPromise, searchParams: searchParamsPromise }: Props) {
+  const params = await paramsPromise;
+  const searchParams = await searchParamsPromise;
   const found = await getCategoryBySlug(params.category);
   if (!found) notFound();
   const { category, parent, children, siblings } = found;

@@ -2,7 +2,7 @@ import "server-only";
 import { ORDER_FIELDS, type Order, type OrderItem, type Refund } from "@/lib/orders";
 import type { createSessionClient } from "@/lib/supabase/server";
 
-type Client = ReturnType<typeof createSessionClient>;
+type Client = Awaited<ReturnType<typeof createSessionClient>>;
 
 /** The lists on the orders page. `status: null` lists are built differently below. */
 export const VIEWS = {

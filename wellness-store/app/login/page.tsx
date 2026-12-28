@@ -9,7 +9,8 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 export const metadata: Metadata = { title: "Log in" };
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage({ searchParams }: { searchParams: { next?: string | string[] } }) {
+export default async function LoginPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ next?: string | string[] }> }) {
+  const searchParams = await searchParamsPromise;
   const next = searchParams.next ? safeNextPath(searchParams.next) : "/orders";
   if (await getCustomer()) redirect(next);
 

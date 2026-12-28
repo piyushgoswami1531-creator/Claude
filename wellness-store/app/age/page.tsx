@@ -7,9 +7,10 @@ import { siteConfig } from "@/lib/siteConfig";
 
 export const metadata: Metadata = { title: "Confirm your age" };
 
-type Props = { searchParams: { next?: string | string[]; under?: string } };
+type Props = { searchParams: Promise<{ next?: string | string[]; under?: string }> };
 
-export default function AgePage({ searchParams }: Props) {
+export default async function AgePage({ searchParams: searchParamsPromise }: Props) {
+  const searchParams = await searchParamsPromise;
   const { minimumAge, name } = siteConfig;
   const next = safeNextPath(searchParams.next);
 

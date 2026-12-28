@@ -12,7 +12,7 @@ export async function addToCart(variantId: string): Promise<CartResult> {
   const stock = product?.in_stock ? product.variants.find((v) => v.id === variantId)!.stock : 0;
   if (stock < 1) return { ok: false, message: "Sorry, this just sold out." };
 
-  const cart = readCart();
+  const cart = await readCart();
   const line = cart.find((e) => e.variantId === variantId);
   const limit = Math.min(MAX_QUANTITY, stock);
   if (line) {
@@ -22,12 +22,12 @@ export async function addToCart(variantId: string): Promise<CartResult> {
     if (cart.length >= MAX_LINES) return { ok: false, message: `A cart can hold ${MAX_LINES} different products. Please check out first.` };
     cart.push({ variantId, quantity: 1 });
   }
-  writeCart(cart);
+  await writeCart(cart);
   return { ok: true };
 }
 
 /** Plain form action, so the cart page also works without JavaScript. */
 export async function setQuantity(variantId: string, quantity: number) {
   const n = Math.min(MAX_QUANTITY, Math.max(0, Math.trunc(Number(quantity)) || 0));
-  writeCart(readCart().flatMap((e) => (e.variantId !== variantId ? [e] : n > 0 ? [{ ...e, quantity: n }] : [])));
+  await writeCart((await readCart()).flatMap((e) => (e.variantId !== variantId ? [e] : n > 0 ? [{ ...e, quantity: n }] : [])));
 }

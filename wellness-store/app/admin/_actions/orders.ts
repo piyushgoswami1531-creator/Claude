@@ -1,7 +1,7 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { requireAdmin } from "@/lib/admin";
 import type { OrderStatus } from "@/lib/orders";
 import { getPaymentProvider } from "@/lib/payments";
@@ -113,7 +113,7 @@ export async function cancelAndRefund(orderId: string, from: OrderStatus, reason
     return FAILED;
   }
   if (!data) return done(CHANGED);
-  if (restock) revalidateTag(CATALOG_TAG);
+  if (restock) updateTag(CATALOG_TAG);
 
   // From here the money is marked as owed, so if anything below fails the
   // order stays under Refunds.

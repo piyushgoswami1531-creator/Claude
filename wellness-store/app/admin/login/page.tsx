@@ -9,9 +9,10 @@ import { createSessionClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Log in" };
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage({ searchParams }: { searchParams: { error?: string } }) {
+export default async function LoginPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ error?: string }> }) {
+  const searchParams = await searchParamsPromise;
   if (isSupabaseConfigured) {
-    const { data: isAdmin } = await createSessionClient().rpc("is_admin");
+    const { data: isAdmin } = await (await createSessionClient()).rpc("is_admin");
     if (isAdmin) redirect("/admin");
   }
 

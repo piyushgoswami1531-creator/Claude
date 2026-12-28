@@ -24,15 +24,16 @@ export const toPaise = (rupees: number) => Math.round(rupees * 100);
 export const SHIPPING_PAISE = toPaise(siteConfig.shipping.fee);
 export const FREE_SHIPPING_FROM_PAISE = toPaise(siteConfig.shipping.freeFrom);
 
-export const readCart = () => parseCart(cookies().get(CART_COOKIE)?.value);
+export const readCart = async () => parseCart((await cookies()).get(CART_COOKIE)?.value);
 
 /** Only works inside a server action. */
-export function writeCart(entries: CartEntry[]) {
+export async function writeCart(entries: CartEntry[]) {
+  const jar = await cookies();
   if (entries.length === 0) {
-    cookies().delete(CART_COOKIE);
+    jar.delete(CART_COOKIE);
     return;
   }
-  cookies().set(CART_COOKIE, serializeCart(entries), {
+  jar.set(CART_COOKIE, serializeCart(entries), {
     // Readable by the page, so the header can show the count on cached pages.
     httpOnly: false,
     sameSite: "lax",
@@ -47,7 +48,7 @@ export async function getCart(): Promise<Cart> {
   const { products } = await getProducts();
   const byVariant = new Map(products.flatMap((p) => p.variants.map((v) => [v.id, { p, v }] as const)));
 
-  const lines = readCart().flatMap(({ variantId, quantity }): CartLine[] => {
+  const lines = (await readCart()).flatMap(({ variantId, quantity }): CartLine[] => {
     const found = byVariant.get(variantId);
     if (!found) return [];
     const { p, v } = found;

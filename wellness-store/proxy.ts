@@ -6,7 +6,7 @@ import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from "@/lib/supaba
 /** Customer pages that need a login. */
 const LOGIN_PAGES = ["/checkout", "/orders", "/pay"];
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return withSession(request, "/admin/login");

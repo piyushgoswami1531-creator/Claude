@@ -2,7 +2,7 @@
 
 An installable (PWA) online store for adult personal care products, sold in India. Built from `clothing-store`, with an 18+ gate, neutral branding and no WhatsApp.
 
-**Stack:** Next.js 14 (App Router, TypeScript) · Tailwind CSS · Supabase (Postgres, Auth, Storage) · Claude API (optional photo auto-fill)
+**Stack:** Next.js 16 (App Router, TypeScript) · Tailwind CSS · Supabase (Postgres, Auth, Storage) · Claude API (optional photo auto-fill)
 
 ## Status
 
@@ -39,7 +39,7 @@ Open http://localhost:3000. Without Supabase keys the shop uses 14 demo products
 
 ## How the 18+ gate works
 
-- `middleware.ts` checks every request on the server. Without the `age_ok` cookie, the visitor is sent to `/age` and no product content is sent.
+- `proxy.ts` checks every request on the server. Without the `age_ok` cookie, the visitor is sent to `/age` and no product content is sent.
 - **New pages are gated automatically.** To open a page to everyone, add it to `OPEN_PAGES` in `lib/age.ts`, and never put products on it.
 - The answer is remembered for 30 days in one cookie that page scripts can't read.
 - It is a self-declaration, not ID verification. Checkout asks again and stores the time with the order. Confirm with a lawyer that this is enough.
@@ -161,7 +161,7 @@ When the real products are in, remove the dummy ones from the admin, or in SQL: 
 |---|---|
 | Name, text, contact, FAQ, pack sizes, price filters | `lib/siteConfig.ts` |
 | Colours | `theme/palette.ts` (and the two `offline.html` files in `public/`) |
-| Age gate | `lib/age.ts`, `middleware.ts`, `app/age/` |
+| Age gate | `lib/age.ts`, `proxy.ts`, `app/age/` |
 | Cart, checkout, orders | `lib/cart.ts`, `app/checkout/`, `app/orders/` |
 | Owner's order screens | `app/admin/(app)/orders/`, `app/admin/_actions/orders.ts`, `lib/adminOrders.ts` |
 | Payments and refunds | `lib/payments/` |

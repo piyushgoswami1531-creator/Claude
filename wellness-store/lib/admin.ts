@@ -14,7 +14,7 @@ export async function isAllowedAdminEmail(email: string) {
 
 /** The logged-in shop owner, or a redirect to the login page. */
 export async function requireAdmin() {
-  const supabase = createSessionClient();
+  const supabase = await createSessionClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/admin/login");
 

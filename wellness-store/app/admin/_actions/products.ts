@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { requireAdmin } from "@/lib/admin";
 import type { ActionResult, AdminPhoto, ProductInput, VariantInput } from "@/lib/adminTypes";
 import { slugify } from "@/lib/format";
@@ -10,7 +10,7 @@ import { PRODUCT_BUCKET, isValidPhotoPath, publicPhotoUrl } from "@/lib/storage"
 type Supabase = Awaited<ReturnType<typeof requireAdmin>>["supabase"];
 
 function refreshSite(slug?: string) {
-  revalidateTag(CATALOG_TAG);
+  updateTag(CATALOG_TAG);
   revalidatePath("/admin");
   if (slug) revalidatePath(`/product/${slug}`);
 }

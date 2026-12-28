@@ -5,8 +5,8 @@ import { cookies } from "next/headers";
 import { supabaseAnonKey, supabaseUrl } from "@/lib/supabase/env";
 
 /** Supabase client acting as the logged-in user (cookie session). RLS applies. */
-export function createSessionClient() {
-  const cookieStore = cookies();
+export async function createSessionClient() {
+  const cookieStore = await cookies();
   return createServerClient(supabaseUrl, supabaseAnonKey, {
     cookies: {
       getAll: () => cookieStore.getAll(),
@@ -15,7 +15,7 @@ export function createSessionClient() {
           toSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
         } catch {
           // Called from a Server Component, where cookies are read-only.
-          // The middleware refreshes the session instead.
+          // proxy.ts refreshes the session instead.
         }
       },
     },

@@ -9,7 +9,8 @@ import { formatPaise } from "@/lib/format";
 export const metadata: Metadata = { title: "Test payment" };
 export const dynamic = "force-dynamic";
 
-export default async function TestPaymentPage({ params }: { params: { ref: string } }) {
+export default async function TestPaymentPage({ params: paramsPromise }: { params: Promise<{ ref: string }> }) {
+  const params = await paramsPromise;
   const payment = await getTestPayment(params.ref);
   if (!payment) notFound();
 

@@ -1,4 +1,4 @@
-/** 18+ gate rules, shared by the middleware and the age page. */
+/** 18+ gate rules, shared by proxy.ts and the age page. */
 export const AGE_COOKIE = "age_ok";
 export const AGE_COOKIE_DAYS = 30;
 

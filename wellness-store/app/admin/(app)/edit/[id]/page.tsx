@@ -8,7 +8,8 @@ export const metadata: Metadata = { title: "Edit product" };
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-export default async function EditPage({ params }: { params: { id: string } }) {
+export default async function EditPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const { supabase } = await requireAdmin();
   if (!/^[0-9a-f-]{36}$/.test(params.id)) notFound();
   const [product, categories] = await Promise.all([getAdminProduct(supabase, params.id), getAdminCategories(supabase)]);

@@ -44,7 +44,6 @@ beforeEach(async () => {
   wand = (await one("select v.id from product_variants v join products p on p.id = product_id where slug = 'wand'")).id;
 });
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const one = async (sql: string, args: unknown[] = []) => (await db.query<any>(sql, args)).rows[0];
 const stock = async (id: string) => (await one("select stock from product_variants where id = $1", [id])).stock;
 const status = async (id: string) => (await one("select status from orders where id = $1", [id])).status;

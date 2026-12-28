@@ -12,9 +12,11 @@ import { ORDER_FIELDS, STATUS_LABEL, canPay, formatDate, type Order, type OrderI
 export const metadata: Metadata = { title: "Order" };
 export const dynamic = "force-dynamic";
 
-type Props = { params: { id: string }; searchParams: { from?: string } };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ from?: string }> };
 
-export default async function OrderPage({ params, searchParams }: Props) {
+export default async function OrderPage({ params: paramsPromise, searchParams: searchParamsPromise }: Props) {
+  const params = await paramsPromise;
+  const searchParams = await searchParamsPromise;
   if (!/^[0-9a-f-]{36}$/i.test(params.id)) notFound();
   const { supabase, id: userId } = await requireCustomer(`/orders/${params.id}`);
   const { data, error } = await supabase

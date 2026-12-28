@@ -14,7 +14,7 @@ export async function sendCode(rawEmail: unknown, allow?: (email: string) => Pro
   const refusal = await allow?.(email);
   if (refusal) return { ok: false, message: refusal };
 
-  const { error } = await createSessionClient().auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  const { error } = await (await createSessionClient()).auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
   if (error) {
     const wait = /rate|seconds|security purposes/i.test(error.message);
     return { ok: false, message: wait ? "Please wait a minute before asking for another code." : "Couldn't send the code. Please try again." };
@@ -26,6 +26,6 @@ export async function verifyCode(rawEmail: unknown, rawCode: unknown): Promise<A
   const email = String(rawEmail ?? "").trim().toLowerCase();
   const token = String(rawCode ?? "").replace(/\D/g, "");
   if (token.length < 6) return { ok: false, message: "The code has 6 digits. Please check your email." };
-  const { error } = await createSessionClient().auth.verifyOtp({ email, token, type: "email" });
+  const { error } = await (await createSessionClient()).auth.verifyOtp({ email, token, type: "email" });
   return error ? { ok: false, message: "That code didn't work. It may have expired, so ask for a new one." } : { ok: true };
 }

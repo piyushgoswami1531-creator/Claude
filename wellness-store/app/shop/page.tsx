@@ -8,9 +8,10 @@ export const metadata: Metadata = {
   description: "Browse the full range.",
 };
 
-type Props = { searchParams: Record<string, string | string[] | undefined> };
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-export default async function ShopPage({ searchParams }: Props) {
+export default async function ShopPage({ searchParams: searchParamsPromise }: Props) {
+  const searchParams = await searchParamsPromise;
   const filters = parseFilters(searchParams);
   const { products, categories } = await getProducts();
   const top = categories.filter((c) => c.parent_id === null).sort((a, b) => a.sort_order - b.sort_order);

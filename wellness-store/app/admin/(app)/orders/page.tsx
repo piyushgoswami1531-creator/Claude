@@ -8,9 +8,10 @@ import { STATUS_LABEL, canPay, formatDate } from "@/lib/orders";
 export const metadata: Metadata = { title: "Orders" };
 export const dynamic = "force-dynamic";
 
-type Props = { searchParams: { view?: string | string[]; q?: string | string[]; page?: string | string[] } };
+type Props = { searchParams: Promise<{ view?: string | string[]; q?: string | string[]; page?: string | string[] }> };
 
-export default async function AdminOrdersPage({ searchParams }: Props) {
+export default async function AdminOrdersPage({ searchParams: searchParamsPromise }: Props) {
+  const searchParams = await searchParamsPromise;
   const { supabase } = await requireAdmin();
   const view: View = Object.keys(VIEWS).includes(String(searchParams.view)) ? (String(searchParams.view) as View) : "pack";
   const q = String(searchParams.q ?? "").trim().slice(0, 100);

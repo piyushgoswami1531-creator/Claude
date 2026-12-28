@@ -10,7 +10,7 @@ import { formatPrice } from "@/lib/format";
 import { getProductBySlug, getProducts, getRelated } from "@/lib/queries";
 import { siteConfig } from "@/lib/siteConfig";
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 
 export const revalidate = 60;
 
@@ -18,7 +18,8 @@ export async function generateStaticParams() {
   return (await getProducts()).products.map((p) => ({ slug: p.slug }));
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params: paramsPromise }: Props): Promise<Metadata> {
+  const params = await paramsPromise;
   const found = await getProductBySlug(params.slug);
   if (!found) return {};
   const { product } = found;
@@ -35,7 +36,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function ProductPage({ params }: Props) {
+export default async function ProductPage({ params: paramsPromise }: Props) {
+  const params = await paramsPromise;
   const found = await getProductBySlug(params.slug);
   if (!found) notFound();
   const { product, category, parent } = found;
