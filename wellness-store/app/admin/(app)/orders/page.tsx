@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { after } from "next/server";
 import { requireAdmin } from "@/lib/admin";
 import { VIEWS, getOrderCounts, getOrders, type View } from "@/lib/adminOrders";
+import { sendDueEmails } from "@/lib/email";
 import { formatPaise } from "@/lib/format";
 import { STATUS_LABEL, canPay, formatDate } from "@/lib/orders";
 
@@ -13,6 +15,7 @@ type Props = { searchParams: Promise<{ view?: string | string[]; q?: string | st
 export default async function AdminOrdersPage({ searchParams: searchParamsPromise }: Props) {
   const searchParams = await searchParamsPromise;
   const { supabase } = await requireAdmin();
+  after(sendDueEmails); // another chance for any that failed
   const view: View = Object.keys(VIEWS).includes(String(searchParams.view)) ? (String(searchParams.view) as View) : "pack";
   const q = String(searchParams.q ?? "").trim().slice(0, 100);
   const page = Math.min(1000, Math.max(1, Math.trunc(Number(searchParams.page)) || 1));

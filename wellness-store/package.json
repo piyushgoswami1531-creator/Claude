@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "placeholders": "tsx scripts/generate-placeholders.ts",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx scripts/seed.ts",
+    "check:launch": "tsx scripts/check-launch.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.128.0",

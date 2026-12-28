@@ -2,7 +2,9 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath, updateTag } from "next/cache";
+import { after } from "next/server";
 import { requireAdmin } from "@/lib/admin";
+import { sendDueEmails } from "@/lib/email";
 import type { OrderStatus } from "@/lib/orders";
 import { getPaymentProvider } from "@/lib/payments";
 import { CATALOG_TAG } from "@/lib/queries";
@@ -17,6 +19,7 @@ const FAILED: OrderResult = { ok: false, message: "That didn't work. Please try 
 const line = (v: unknown, max: number) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, max);
 const done = (result: OrderResult) => {
   revalidatePath("/admin", "layout"); // the counts in the header too
+  after(sendDueEmails);
   return result;
 };
 

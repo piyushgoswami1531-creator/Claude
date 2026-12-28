@@ -25,7 +25,7 @@ export async function compressPhoto(file: File, onProgress?: (percent: number) =
     maxSizeMB: 0.5,
     initialQuality: 0.8,
     fileType: "image/webp",
-    useWebWorker: true,
+    useWebWorker: false, // the worker would load its code from an outside CDN
     onProgress,
   });
   return { blob, ...(await dimensions(blob)) };

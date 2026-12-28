@@ -7,7 +7,7 @@ export const AGE_COOKIE_DAYS = 30;
  * products. Everything NOT listed here is gated, so a new page is private
  * until someone deliberately opens it up.
  */
-const OPEN_PAGES = ["/age", "/about", "/support"];
+const OPEN_PAGES = ["/age", "/about", "/support", "/policies/terms", "/policies/privacy", "/policies/returns", "/policies/shipping"];
 
 /** Called by the payment gateway, not by people. It checks a signature instead. */
 const OPEN_ENDPOINTS = ["/api/payments/webhook"];

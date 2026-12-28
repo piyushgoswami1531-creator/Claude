@@ -36,7 +36,7 @@ before(async () => {
 });
 
 beforeEach(async () => {
-  await db.exec(`truncate refunds, order_events, payment_events, payments, orders, order_items cascade; delete from product_variants;
+  await db.exec(`truncate addresses, email_outbox, refunds, order_events, payment_events, payments, orders, order_items cascade; delete from product_variants;
     update products set in_stock = true;
     insert into product_variants (product_id, size, stock) select id, '50 ml', 5 from products where slug = 'lube';
     insert into product_variants (product_id, price, stock) select id, 2500, 1 from products where slug = 'wand';`);
@@ -303,4 +303,87 @@ test("only the owner sees all orders, and still can't change them directly", asy
     `start_refund(gen_random_uuid(), '${payment}', 1, 'x')`, `finish_refund('${id}', 'succeeded', 'x')`, `settle_wrong_payment('${payment}', 'x')`]) {
     for (const role of ["anon", "authenticated"]) await assert.rejects(as(role, OWNER, `select ${call}`), /permission denied/, call);
   }
+});
+
+// ─── Emails ─────────────────────────────────────────────────────
+const queued = async () => (await db.query<{ kind: string }>("select kind from email_outbox order by id")).rows.map((r) => r.kind);
+
+test("each event queues one email, even when a step is undone and repeated", async () => {
+  const { id, payment } = await paidOrder();
+  for (let i = 0; i < 2; i++) {
+    if (i === 0) await move(id, "paid", "packed");
+    await move(id, "packed", "shipped", "Post");
+    await move(id, "shipped", "packed");
+  }
+  await finishRefund((await startRefund(payment, 100)).id, "succeeded");
+  await finishRefund((await startRefund(payment, 100)).id, "failed");
+  await cancelPaid(id, "packed", true);
+  assert.deepEqual(await queued(), ["paid", "owner_new_order", "shipped", "refunded", "cancelled"]);
+});
+
+test("an unpaid order that is cancelled or expires sends nothing", async () => {
+  const o = await place(ALICE, [[lube, 1]], LUBE_1);
+  await db.query("select close_unpaid_order($1, 'cancelled')", [o.id]);
+  assert.deepEqual(await queued(), []);
+});
+
+test("an email is reserved while it is being sent, and given up after 6 tries", async () => {
+  await paidOrder();
+  const claim = async () => (await db.query("select * from claim_emails(10)")).rows.length;
+  assert.deepEqual([await claim(), await claim()], [2, 0]);
+  let tries = 1;
+  for (; tries < 20; tries++) {
+    await db.exec("update email_outbox set next_attempt_at = now()");
+    if ((await claim()) === 0) break;
+  }
+  assert.equal(tries, 6);
+});
+
+// ─── Deleting an account ────────────────────────────────────────
+test("deleting an account erases who bought, keeps the sale, and waits for open orders", async () => {
+  const user = randomUUID();
+  await db.query("insert into auth.users values ($1, 'carol@x.com')", [user]);
+  const del = async (u: string) => (await one("select delete_customer_account($1) r", [u])).r;
+  await db.query("insert into addresses (user_id, name, phone, line1, city, state, pincode) values ($1, 'Carol', '9876543210', 'Road 1', 'Pune', 'Goa', '411001')", [user]);
+  const buy = async () => {
+    const o = await place(user, [[lube, 1]], LUBE_1);
+    await db.query(`update orders set email = 'carol@x.com', address = '{"name":"Carol","phone":"9876543210","line1":"Road 1","city":"Pune","state":"Goa","pincode":"411001"}' where id = $1`, [o.id]);
+    return o;
+  };
+  const paid = await buy();
+  await event(await attempt(paid.id, LUBE_1), true, LUBE_1);
+  assert.equal(await del(user), "open_orders");
+  await move(paid.id, "paid", "packed");
+  await move(paid.id, "packed", "shipped", "Post");
+  await move(paid.id, "shipped", "delivered");
+  const expired = await buy(), late = await attempt(expired.id, LUBE_1);
+  await db.query("select close_unpaid_order($1, 'expired')", [expired.id]);
+  const open = await buy();
+  assert.equal(await stock(lube), 3);
+
+  assert.equal(await del(user), "deleted");
+  assert.equal(await stock(lube), 4); // the unpaid order's item came back
+  for (const t of ["orders", "addresses", "auth.users", "email_outbox"]) {
+    const dump = JSON.stringify((await db.query(`select * from ${t}`)).rows);
+    assert.doesNotMatch(dump, /carol|9876543210|Road 1|Pune|411001|"T1"/i, t);
+  }
+  const kept = await one("select * from orders where id = $1", [paid.id]);
+  assert.deepEqual([kept.status, kept.total_paise, kept.address.state, kept.user_id], ["delivered", LUBE_1, "Goa", null]);
+  assert.equal(await status(open.id), "cancelled");
+  assert.equal(await event(late, true, LUBE_1), "refund_due"); // nobody left to send it to
+});
+
+test("the owner's account can't be deleted from the shop", async () => {
+  assert.equal((await one("select delete_customer_account($1) r", [OWNER])).r, "is_owner");
+});
+
+// ─── Rules for everything, including what is added later ────────
+test("every table has row level security, and only known functions are open to visitors", async () => {
+  const open = await db.query<{ t: string }>("select relname t from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity");
+  assert.deepEqual(open.rows, []);
+  const fns = await db.query<{ f: string }>(`select distinct proname f from pg_proc p where pronamespace = 'public'::regnamespace and prosecdef
+    and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute')) order by 1`);
+  assert.deepEqual(fns.rows.map((r) => r.f), ["is_admin"]); // the others must be revoked, or check the caller
+  const loose = await db.query("select proname from pg_proc where pronamespace = 'public'::regnamespace and prosecdef and not coalesce(proconfig::text, '') like '%search_path%'");
+  assert.deepEqual(loose.rows, []);
 });

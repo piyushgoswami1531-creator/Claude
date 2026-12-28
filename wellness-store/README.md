@@ -12,7 +12,7 @@ An installable (PWA) online store for adult personal care products, sold in Indi
 | 2 | Customer login, cart, addresses, checkout, stock, test payments | **Done** |
 | 3 | Admin orders: packing, shipping, cancellations, refunds | **Done** |
 | 4 | Real payment gateway | Waiting for a gateway to approve the business in writing |
-| 5 | Final policies, account deletion, security tests, emails | Not started |
+| 5 | Order emails, policy pages, account deletion, security tests | **Done**, but the policies are drafts until a lawyer checks them |
 
 **Real sales aren't possible yet.** Checkout and refunds work only with a pretend payment gateway. Products, prices, delivery charges, promises and policies are demo values.
 
@@ -35,6 +35,7 @@ Open http://localhost:3000. Without Supabase keys the shop uses 14 demo products
 | `npm run lint` · `npm run typecheck` | Checks |
 | `npm run seed` | Load the demo products into Supabase (safe to re-run) |
 | `npm run seed -- --reset` | ⚠ Delete **all** products, then load the demo ones |
+| `npm run check:launch` | List what still has to be filled in or fixed before real customers |
 | `npm run placeholders` | Redraw the demo images |
 
 ## How the 18+ gate works
@@ -63,9 +64,26 @@ Customers can read only their own orders and can't change them. All order change
 - **Give a refund** sends back part or all of a payment without changing the order.
 - Refunds can never add up to more than was paid, and a double tap is one refund.
 - **History** on each order shows who did what (`order_events`, visible only to the owner).
-- Customers see the courier, tracking, cancellation reason and refunds under My orders. **They aren't emailed yet** (phase 5), and neither is the owner when an order comes in.
+- Customers see the courier, tracking, cancellation reason and refunds under My orders. They also get an email, see below.
 
 **To connect a real gateway (phase 4):** add a file beside `lib/payments/testProvider.ts` that implements `PaymentProvider`, and list it in `lib/payments/index.ts`. Most gateways confirm refunds later with their own message, so also pass those to `finish_refund()`. Until then, "Check refund" asks the gateway again.
+
+## Order emails
+
+- Customers are emailed when an order is paid, sent, cancelled or refunded. Everyone in the `admins` table is emailed about new paid orders.
+- **Emails never name a product or say what the shop sells**, because they show on lock screens. A test checks this. Keep it that way in `lib/emailText.ts`.
+- The database queues each email in the same step as the change, so a broken mail server never blocks or loses anything. Failed ones are retried, at most 6 times over 3 days, whenever a payment arrives or the owner uses the orders pages. `email_outbox` shows what is stuck and why.
+
+## Deleting an account
+
+Customers do this under My orders, once no order or refund is open. It removes the login and saved addresses, and erases name, email, phone, street, city and PIN from past orders. What was sold, the date, the amount and the state stay for tax records. **Confirm with a lawyer and accountant that this keeps the right things.** The payment gateway, courier and mail service keep their own records.
+
+## Security
+
+- `npm test` checks the database rules, that every admin action and page checks for the owner, and that no table or function is left open. New ones are covered automatically.
+- A content security policy allows only this site's own scripts. If a real gateway needs its own script, frame or form, add just that address in `next.config.mjs`.
+- Run `npm audit` every month and update. Next.js security fixes matter here.
+- Logged-in sessions end when an account is deleted. Login code limits are set in Supabase (**Authentication → Rate Limits**).
 
 ## Privacy choices
 
@@ -90,6 +108,7 @@ In **SQL Editor**, run these files in order (copy-paste each and press Run):
 3. `supabase/migrations/0003_variants.sql` — price and stock for each size and colour, legal details
 4. `supabase/migrations/0004_orders.sql` — addresses, orders, payments
 5. `supabase/migrations/0005_order_management.sql` — packing, sending, cancelling, refunds
+6. `supabase/migrations/0006_emails_and_deletion.sql` — order emails, account deletion
 
 All are safe to run again. If you already had products, 0003 starts every option at **0 in stock**, so enter the real numbers in the admin.
 
@@ -130,6 +149,8 @@ Fill in from **Project Settings → API**:
 
 To try checkout, also set `PAYMENTS_PROVIDER=test` and a random `PAYMENTS_WEBHOOK_SECRET`. Anyone can then "pay" without money, so never use it on a shop that ships. Those orders are marked `is_test`.
 
+For order emails, set the `SMTP_` values and `EMAIL_FROM`. The mail service from step 6 can do both jobs.
+
 ### 8. Load the dummy products (optional)
 ```bash
 npm run seed
@@ -143,6 +164,8 @@ When the real products are in, remove the dummy ones from the admin, or in SQL: 
 
 ## Before launch
 
+Run `npm run check:launch` first. It finds the open placeholders and settings. These need a person:
+
 - [ ] Written approval from the payment gateway, the courier and the hosting provider
 - [ ] Real name, checked for existing trademarks ("Quiet Goods" is only a working name), in `lib/siteConfig.ts`
 - [ ] Every `[PLACEHOLDER]` in `lib/siteConfig.ts`: contact, registered business, GSTIN, grievance officer, return policy
@@ -151,7 +174,7 @@ When the real products are in, remove the dummy ones from the admin, or in SQL: 
 - [ ] Delivery charges in `lib/siteConfig.ts` agreed with the courier
 - [ ] `PAYMENTS_PROVIDER` is a real gateway, not `test`, and test orders are deleted
 - [ ] A real email provider for login codes, with a neutral sender name, and login rate limits reviewed in Supabase
-- [ ] Terms, privacy, refund and shipping pages reviewed by a lawyer
+- [ ] `lib/policies.ts` checked by a lawyer, then `policiesReviewed` set to `true`
 - [ ] Invoices: ask an accountant what GST invoice each order needs (the app doesn't make them)
 - [ ] Demo products removed
 
@@ -164,6 +187,8 @@ When the real products are in, remove the dummy ones from the admin, or in SQL: 
 | Age gate | `lib/age.ts`, `proxy.ts`, `app/age/` |
 | Cart, checkout, orders | `lib/cart.ts`, `app/checkout/`, `app/orders/` |
 | Owner's order screens | `app/admin/(app)/orders/`, `app/admin/_actions/orders.ts`, `lib/adminOrders.ts` |
+| Policy pages | `lib/policies.ts` |
+| Emails | `lib/emailText.ts` (wording), `lib/email.ts` (sending) |
 | Payments and refunds | `lib/payments/` |
 | Demo products | `lib/data/seedData.ts` |
 | Database and access rules | `supabase/migrations/` |

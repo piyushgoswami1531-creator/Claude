@@ -67,6 +67,7 @@ export default async function OrdersPage() {
       <section className="mt-14">
         <p className="break-all text-base">Logged in as {email}</p>
         <form action={logoutCustomer} className="mt-3"><button className={buttonClass("outline")}>Log out</button></form>
+        <Link href="/orders/delete-account" className="mt-4 inline-flex min-h-[44px] items-center text-[15px] underline underline-offset-4">Delete my account</Link>
       </section>
     </div>
   );

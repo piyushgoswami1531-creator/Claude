@@ -2,7 +2,9 @@
 
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { getTestPayment } from "@/app/pay/test/[ref]/data";
+import { sendDueEmails } from "@/lib/email";
 import { handlePaymentMessage } from "@/lib/payments";
 import { signedTestEvent } from "@/lib/payments/testProvider";
 
@@ -15,5 +17,6 @@ export async function finishTestPayment(ref: string, succeeded: boolean) {
     process.env.PAYMENTS_WEBHOOK_SECRET!,
   );
   await handlePaymentMessage(body, headers);
+  after(sendDueEmails);
   redirect(`/orders/${payment.order_id}?from=payment`);
 }

@@ -92,6 +92,9 @@ export default function CheckoutForm({ checkoutKey, totalPaise, totalLabel, addr
         <button type="submit" disabled={pending} className={buttonClass("primary", "mt-5 min-h-[56px] w-full text-lg disabled:opacity-60")}>
           {pending ? "Please wait…" : `Pay ${totalLabel}`}
         </button>
+        <p className="mt-3 text-sm text-ink/75">
+          By paying you agree to the <a href="/policies/terms" target="_blank" className="underline underline-offset-2">terms of sale</a> and <a href="/policies/returns" target="_blank" className="underline underline-offset-2">returns policy</a>. See how we use your data in the <a href="/policies/privacy" target="_blank" className="underline underline-offset-2">privacy policy</a>.
+        </p>
       </div>
     </form>
   );

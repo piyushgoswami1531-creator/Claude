@@ -63,7 +63,7 @@ export default async function AdminOrderPage({ params: paramsPromise }: { params
         <div className="mt-3"><Totals subtotalPaise={order.subtotal_paise} shippingPaise={order.shipping_paise} totalPaise={order.total_paise} /></div>
         {payments.length === 0 && <p className="mt-4 text-base">No payment received.</p>}
         {payments.map((p) => <PaymentCard key={`${p.id}-${p.refunds.length}`} payment={p} />)}
-        <p className="mt-4 break-all text-base text-ink/80">Customer: {order.email}</p>
+        <p className="mt-4 break-all text-base text-ink/80">Customer: {order.email || "account deleted"}</p>
       </section>
 
       {order.order_events.length > 0 && (

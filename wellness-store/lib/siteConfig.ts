@@ -37,6 +37,9 @@ export const siteConfig = {
     grievanceOfficer: { name: "[Name]", designation: "[Designation]", contact: "[grievance@email.com]" },
   },
 
+  /** Set to true once a lawyer has checked lib/policies.ts. Until then the pages say "Draft". */
+  policiesReviewed: false as boolean,
+
   // Draft delivery charges, in rupees. Confirm with the courier.
   shipping: { fee: 79, freeFrom: 999 },
 
@@ -70,8 +73,8 @@ export const siteConfig = {
     { q: "What does the package look like?", a: "A plain box with a neutral sender name. The product and shop category are not mentioned on the outside." },
     { q: "Who can shop here?", a: "Adults aged 18 and over. You confirm your age before browsing." },
     { q: "How do I order?", a: "Add products to your cart, log in with a code we email you, and check out right here. Ordering on WhatsApp or by phone isn't available." },
-    { q: "Can I return a product?", a: "[Return policy to be confirmed. State clearly which opened hygiene products can't be returned, and how damaged or wrong items are handled.]" },
-    { q: "What data do you keep?", a: "While browsing: one cookie that remembers you confirmed your age and one that holds your cart, each for 30 days. When you order: your email, delivery address, phone number and what you bought. There are no advertising trackers." },
+    { q: "Can I return a product?", a: "Damaged, faulty or wrong items can always be sent back. Opened personal care products can't be returned otherwise, for hygiene reasons. See Returns and refunds at the bottom of the page." },
+    { q: "What data do you keep?", a: "While browsing: one cookie that remembers you confirmed your age and one that holds your cart, each for 30 days. When you order: your email, delivery address, phone number and what you bought. There are no advertising trackers. You can delete your account at any time under My orders, once open orders are finished." },
   ],
 
   /** Quick picks in the admin form. Any other label can be typed in. */
