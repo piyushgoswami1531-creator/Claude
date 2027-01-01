@@ -9,6 +9,7 @@ import { canPay, releaseExpiredOrders, type Order } from "@/lib/orders";
 import { getPaymentProvider } from "@/lib/payments";
 import { CATALOG_TAG } from "@/lib/queries";
 import { createServiceClient } from "@/lib/supabase/server";
+import { orderOnWhatsApp } from "@/lib/whatsapp";
 
 export type CheckoutResult = { message: string };
 
@@ -17,7 +18,7 @@ const ADDRESS_FIELDS = "name, phone, line1, line2, city, state, pincode";
 
 /** Starts a payment for an open order and sends the customer to the gateway. */
 async function goToPayment(order: Pick<Order, "id" | "number" | "total_paise" | "email" | "address">): Promise<CheckoutResult> {
-  const provider = getPaymentProvider();
+  const provider = orderOnWhatsApp ? null : getPaymentProvider();
   if (!provider) return { message: "Payments aren't available right now. Please try again later." };
   let redirectUrl: string;
   try {
@@ -42,7 +43,7 @@ async function goToPayment(order: Pick<Order, "id" | "number" | "total_paise" | 
 
 export async function placeOrder(checkoutKey: string, shownTotalPaise: number, form: FormData): Promise<CheckoutResult> {
   const customer = await requireCustomer("/checkout");
-  const provider = getPaymentProvider();
+  const provider = orderOnWhatsApp ? null : getPaymentProvider();
   if (!provider) return { message: "Payments aren't available right now. Please try again later." };
   if (!UUID.test(checkoutKey)) return { message: "Please reload the page and try again." };
   if (form.get("adult") !== "yes") return { message: "Please confirm that you are 18 or older." };

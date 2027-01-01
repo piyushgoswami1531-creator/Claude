@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import WhatsAppButton from "@/components/product/WhatsAppButton";
 import { effectivePrice, hasPriceRange } from "@/lib/catalog";
 import { discountPercent, formatPrice } from "@/lib/format";
 import type { Product } from "@/lib/types";
@@ -9,6 +10,7 @@ export default function ProductCard({ product, priority = false }: { product: Pr
   const onSale = product.sale_price !== null;
 
   return (
+    <div className="relative">
     <Link href={`/product/${product.slug}`} className="group block">
       <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-surface shadow-soft transition-shadow duration-500 group-hover:shadow-lift">
         {cover && (
@@ -51,5 +53,18 @@ export default function ProductCard({ product, priority = false }: { product: Pr
         </p>
       </div>
     </Link>
+    {/* Beside the link, not inside it: laid over the photo's corner. */}
+    <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[4/5]">
+      <div className="pointer-events-auto absolute bottom-2.5 right-2.5">
+        <WhatsAppButton
+          compact
+          enquiry={{
+            name: product.name, slug: product.slug, inStock: product.in_stock, sizes: product.sizes, colours: product.colours,
+            price: effectivePrice(product), priceFrom: hasPriceRange(product),
+          }}
+        />
+      </div>
+    </div>
+    </div>
   );
 }

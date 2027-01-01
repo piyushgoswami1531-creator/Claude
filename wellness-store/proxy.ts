@@ -2,9 +2,12 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { AGE_COOKIE, needsAgeCheck } from "@/lib/age";
 import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from "@/lib/supabase/env";
+import { orderOnWhatsApp } from "@/lib/whatsapp";
 
 /** Customer pages that need a login. */
 const LOGIN_PAGES = ["/checkout", "/orders", "/pay"];
+
+const CHECKOUT_PAGES = ["/cart", "/checkout", "/pay"];
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -22,6 +25,9 @@ export async function proxy(request: NextRequest) {
     response.headers.set("Cache-Control", "no-store");
     return response;
   }
+
+  // Customers order by message, so the cart and checkout are closed.
+  if (orderOnWhatsApp && CHECKOUT_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return NextResponse.redirect(new URL("/shop", request.url));
 
   if (LOGIN_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return withSession(request, "/login", pathname + search);
   return NextResponse.next();

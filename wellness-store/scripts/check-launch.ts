@@ -22,9 +22,14 @@ async function main() {
   need(siteConfig.name !== "Quiet Goods", 'Choose the real shop name and check it for trademarks ("Quiet Goods" is a working name)');
 
   need(siteConfig.url.startsWith("https://"), "NEXT_PUBLIC_SITE_URL must be the live https:// address");
+  if (siteConfig.ordering === "whatsapp") {
+    const { whatsAppNumber } = await import("../lib/whatsapp");
+    need(whatsAppNumber, "NEXT_PUBLIC_WHATSAPP_NUMBER is missing or isn't a phone number, so nobody can order");
+  } else {
   need(env.PAYMENTS_PROVIDER, "PAYMENTS_PROVIDER is empty, so checkout is off");
   need(env.PAYMENTS_PROVIDER !== "test", "PAYMENTS_PROVIDER is \"test\": anyone could order without paying");
   need(env.SMTP_HOST && env.EMAIL_FROM, "SMTP_HOST and EMAIL_FROM are needed to send order emails");
+  }
 
   if (env.NEXT_PUBLIC_SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
     const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });

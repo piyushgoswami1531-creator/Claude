@@ -5,17 +5,19 @@ import { useState, useTransition } from "react";
 import { addToCart } from "@/app/cart/actions";
 import { CART_EVENT } from "@/components/cart/CartLink";
 import Swatch from "@/components/product/Swatch";
+import WhatsAppButton from "@/components/product/WhatsAppButton";
 import { buttonClass } from "@/components/ui/Button";
 import Chip from "@/components/ui/Chip";
 import { variantPrice } from "@/lib/catalog";
 import { discountPercent, formatPrice } from "@/lib/format";
 import type { Product } from "@/lib/types";
+import { orderOnWhatsApp } from "@/lib/whatsapp";
 
-type Props = { product: Pick<Product, "price" | "sale_price" | "in_stock" | "variants"> };
+type Props = { product: Pick<Product, "name" | "slug" | "price" | "sale_price" | "in_stock" | "variants"> };
 
 const unique = (values: string[]) => [...new Set(values.filter(Boolean))];
 
-/** Price, pack and colour choice, and "Add to cart". */
+/** Price, pack and colour choice, and the button to order. */
 export default function ProductPurchase({ product }: Props) {
   const { variants } = product;
   const sizes = unique(variants.map((v) => v.size));
@@ -91,6 +93,11 @@ export default function ProductPurchase({ product }: Props) {
         </fieldset>
       )}
 
+      {orderOnWhatsApp ? (
+        <WhatsAppButton
+          enquiry={{ name: product.name, slug: product.slug, inStock: canBuy, sizes: unique([chosen?.size ?? ""]), colours: unique([chosen?.colour ?? ""]), price }}
+        />
+      ) : (
       <div>
         <button type="button" onClick={add} disabled={!canBuy || pending} className={buttonClass("primary", "min-h-[60px] w-full text-lg disabled:cursor-not-allowed disabled:opacity-60")}>
           {!canBuy ? "Sold out" : pending ? "Adding…" : added ? "Add another" : "Add to cart"}
@@ -100,6 +107,7 @@ export default function ProductPurchase({ product }: Props) {
           {error && <p role="alert" className="mt-3 text-base font-medium text-ink-deep">{error}</p>}
         </div>
       </div>
+      )}
     </div>
   );
 }

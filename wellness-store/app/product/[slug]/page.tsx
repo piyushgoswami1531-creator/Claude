@@ -67,7 +67,7 @@ export default async function ProductPage({ params: paramsPromise }: Props) {
             {product.description && <p className="mt-6 text-base leading-relaxed text-ink/80 md:text-lg">{product.description}</p>}
 
             <div className="mt-8">
-              <ProductPurchase product={{ price: product.price, sale_price: product.sale_price, in_stock: product.in_stock, variants: product.variants }} />
+              <ProductPurchase product={{ name: product.name, slug: product.slug, price: product.price, sale_price: product.sale_price, in_stock: product.in_stock, variants: product.variants }} />
             </div>
 
             {details.length > 0 && (

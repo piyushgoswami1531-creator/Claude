@@ -8,6 +8,7 @@ import CartLink from "@/components/cart/CartLink";
 import { CloseIcon, MenuIcon } from "@/components/ui/icons";
 import { hasOwnChrome } from "@/lib/chrome";
 import { siteConfig } from "@/lib/siteConfig";
+import { orderOnWhatsApp } from "@/lib/whatsapp";
 
 export default function Header() {
   const pathname = usePathname();
@@ -60,7 +61,7 @@ export default function Header() {
         </nav>
 
         <div className="flex items-center md:ml-4">
-        <CartLink />
+        {!orderOnWhatsApp && <CartLink />}
         <button
           type="button"
           className="grid h-12 w-12 place-items-center rounded-full text-ink-deep transition hover:bg-surface md:hidden"

@@ -19,6 +19,10 @@ export const palette = {
     DEFAULT: "#134E4F", // buttons, CTAs
     hover: "#0C3A3B", // hover / pressed
   },
+  whatsapp: {
+    DEFAULT: "#0E7A5F", // darker than the logo green, so white text stays readable
+    hover: "#0A5F4A",
+  },
   ink: {
     DEFAULT: "#1F2D2E", // body text
     deep: "#0E1A1B", // headings

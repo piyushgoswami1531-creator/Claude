@@ -1,6 +1,6 @@
 # Wellness Store
 
-An installable (PWA) online store for adult personal care products, sold in India. Built from `clothing-store`, with an 18+ gate, neutral branding and no WhatsApp.
+An installable (PWA) online store for adult personal care products, sold in India. Built from `clothing-store`, with an 18+ gate, neutral branding, and ordering on WhatsApp.
 
 **Stack:** Next.js 16 (App Router, TypeScript) · Tailwind CSS · Supabase (Postgres, Auth, Storage) · Claude API (optional photo auto-fill)
 
@@ -14,7 +14,11 @@ An installable (PWA) online store for adult personal care products, sold in Indi
 | 4 | Real payment gateway | Waiting for a gateway to approve the business in writing |
 | 5 | Order emails, policy pages, account deletion, security tests | **Done**, but the policies are drafts until a lawyer checks them |
 
-**Real sales aren't possible yet.** Checkout and refunds work only with a pretend payment gateway. Products, prices, delivery charges, promises and policies are demo values.
+**Customers order on WhatsApp.** Each product has a button that opens a chat with the owner, naming the item, size, colour and price. Set the number in `NEXT_PUBLIC_WHATSAPP_NUMBER`. WhatsApp orders don't appear in the admin app and don't lower the stock, so the owner does both by hand.
+
+> WhatsApp's business rules ban selling adult products, so the number can be blocked. Don't use a personal number.
+
+**The built-in checkout is switched off, not removed.** To use it, set `ordering` to `"checkout"` in `lib/siteConfig.ts`. It works only with a pretend payment gateway so far. Products, prices, delivery charges, promises and policies are demo values.
 
 ## Run it
 
